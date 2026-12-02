@@ -1,4 +1,4 @@
-package view.chat
+package view.activeChat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.inspectable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import model.Author
@@ -28,16 +26,15 @@ import com.swmansion.enriched.markdown.compose.EnrichedMarkdownText
 import com.swmansion.enriched.markdown.compose.material3.rememberMaterialMarkdownStyle
 import com.swmansion.enriched.markdown.math.LatexMathPlugin
 import com.swmansion.enriched.markdown.math.compose.math
+import view.theme.LocalDroidMasterTheme
 
-private val UserBubbleColor = Color(0xFFFF7A59)
-private val TextColor = Color.White
-private val TimeTextColor = Color(0xFFA84F35)
-private val TimeBubbleColor = Color(0xFFFFE6DC)
 @Composable
 fun MessageView(
     message: Message,
     showFullDate: Boolean = true
 ) {
+
+    val theme = LocalDroidMasterTheme.current
 
     val isUser = message.role == Author.USER
 
@@ -68,14 +65,14 @@ fun MessageView(
                     else
                         formatHour(message.timestamp),
 
-                    color = TimeTextColor,
+                    color = theme.colors.timeTextColor,
 
                     fontSize = 14.sp,
 
                     modifier = if (showFullDate) {
                         Modifier
                             .background(
-                                color = TimeBubbleColor,
+                                color = theme.colors.timeBubbleColor,
                                 shape = RoundedCornerShape(50.dp)
                             )
                             .padding(
@@ -101,7 +98,7 @@ fun MessageView(
                     Modifier
                         .widthIn(max = 280.dp)
                         .clip(bubbleShape)
-                        .background(UserBubbleColor)
+                        .background(theme.colors.userBubbleColor)
                         .padding(
                             horizontal = 12.dp,
                             vertical = 8.dp
@@ -119,7 +116,7 @@ fun MessageView(
                 if (isUser) {
                     Text(
                         text = message.text,
-                        color = TextColor,
+                        color = theme.colors.userTextColor,
                         fontSize = 18.sp,
                         modifier = Modifier
                             .align(Alignment.End)
@@ -139,7 +136,7 @@ fun MessageView(
                         }
 
                         codeBlock {
-                            backgroundColor = TimeBubbleColor       // Color(0xFFFFE6DC)
+                            backgroundColor = theme.colors.userBubbleColor
                             color = Color.Black
 
                             borderColor = Color.Transparent

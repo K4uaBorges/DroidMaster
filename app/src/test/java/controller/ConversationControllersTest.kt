@@ -19,6 +19,7 @@ import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationControllersTest {
+
     @Test
     fun assistantReceivesConversationHistoryAndResponseIsPersisted() = runTest {
         val repository = FakeConversationRepository()
@@ -28,25 +29,46 @@ class ConversationControllersTest {
             requests.add(messages)
             "resposta"
         })
+
         runCurrent()
+
         chat.changeMessageText("primeira")
         chat.sendMessage()!!.join()
+
         chat.changeMessageText("segunda")
         chat.sendMessage()!!.join()
+
         runCurrent()
-        assertEquals(listOf("primeira", "resposta", "segunda"), requests.last().map { it.text })
-        assertEquals(listOf(Author.USER, Author.MODEL, Author.USER, Author.MODEL), chat.screenState.messages.map { it.role })
+
+        assertEquals(
+            listOf("primeira", "resposta", "segunda"),
+            requests.last().map { it.text }
+        )
+
+        assertEquals(
+            listOf(Author.USER, Author.MODEL, Author.USER, Author.MODEL),
+            chat.screenState.messages.map { it.role }
+        )
     }
 
     @Test
     fun apiErrorKeepsUserMessageAndReportsStatus() = runTest {
         val repository = FakeConversationRepository()
         val conversations = ConversationController(repository, backgroundScope)
-        val chat = ChatController(conversations, repository, backgroundScope, ChatAssistant { throw GeminiHttpException(429) })
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            ChatAssistant { throw GeminiHttpException(429) }
+        )
+
         runCurrent()
+
         chat.changeMessageText("pergunta")
         chat.sendMessage()!!.join()
+
         runCurrent()
+
         assertEquals("pergunta", chat.screenState.messages.single().text)
         assertTrue(chat.screenState.error!!.contains("429"))
         assertFalse(chat.screenState.isSending)
@@ -57,17 +79,28 @@ class ConversationControllersTest {
         val repository = FakeConversationRepository()
         val conversations = ConversationController(repository, backgroundScope)
         var attempts = 0
+
         val chat = ChatController(conversations, repository, backgroundScope, ChatAssistant {
             if (attempts++ == 0) throw GeminiHttpException(429)
             "resposta"
         })
+
         runCurrent()
+
         chat.changeMessageText("pergunta")
         chat.sendMessage()!!.join()
+
         runCurrent()
+
         chat.retryResponse()!!.join()
+
         runCurrent()
-        assertEquals(listOf("pergunta", "resposta"), chat.screenState.messages.map { it.text })
+
+        assertEquals(
+            listOf("pergunta", "resposta"),
+            chat.screenState.messages.map { it.text }
+        )
+
         assertNull(chat.screenState.error)
     }
 
@@ -76,19 +109,38 @@ class ConversationControllersTest {
         val repository = FakeConversationRepository()
         val conversations = ConversationController(repository, backgroundScope)
         val answer = CompletableDeferred<String>()
-        val chat = ChatController(conversations, repository, backgroundScope, ChatAssistant { answer.await() })
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            ChatAssistant { answer.await() }
+        )
+
         runCurrent()
+
         chat.changeMessageText("pergunta")
         val sending = chat.sendMessage()!!
+
         runCurrent()
+
         val originalId = conversations.screenState.currentConversationId!!
+
         chat.newConversation()
+
         answer.complete("resposta")
+
         sending.join()
+
         runCurrent()
+
         assertNull(conversations.screenState.currentConversationId)
         assertTrue(chat.screenState.messages.isEmpty())
-        assertEquals(listOf("pergunta", "resposta"), repository.getMessagesPage(originalId, 10, 0).map { it.text })
+
+        assertEquals(
+            listOf("pergunta", "resposta"),
+            repository.getMessagesPage(originalId, 10, 0).map { it.text }
+        )
     }
 
     @Test
@@ -96,14 +148,21 @@ class ConversationControllersTest {
         val repository = FakeConversationRepository()
         val conversations = ConversationController(repository, backgroundScope)
         val chat = ChatController(conversations, repository, backgroundScope)
+
         runCurrent()
+
         assertNull(conversations.screenState.currentConversationId)
+
         chat.changeMessageText("   ")
+
         assertNull(chat.sendMessage())
         assertTrue(repository.conversations.value.isEmpty())
+
         chat.changeMessageText("  Olá  ")
         chat.sendMessage()!!.join()
+
         runCurrent()
+
         assertEquals(1, conversations.screenState.conversations.size)
         assertNotNull(conversations.screenState.currentConversationId)
         assertEquals("Olá", chat.screenState.messages.single().text)
@@ -115,28 +174,53 @@ class ConversationControllersTest {
         val repository = FakeConversationRepository()
         val conversations = ConversationController(repository, backgroundScope)
         val chat = ChatController(conversations, repository, backgroundScope)
+
         runCurrent()
+
         chat.changeMessageText("primeira")
         chat.sendMessage()!!.join()
+
         runCurrent()
+
         val firstId = conversations.screenState.currentConversationId!!
+
         chat.changeMessageText("continuação")
         chat.sendMessage()!!.join()
+
         runCurrent()
+
         chat.newConversation()
+
         runCurrent()
+
         assertNull(conversations.screenState.currentConversationId)
         assertEquals(1, repository.conversations.value.size)
+
         chat.changeMessageText("outra conversa")
         chat.sendMessage()!!.join()
+
         runCurrent()
+
         assertNotEquals(firstId, conversations.screenState.currentConversationId)
-        assertEquals(listOf("outra conversa"), chat.screenState.messages.map { it.text })
+
+        assertEquals(
+            listOf("outra conversa"),
+            chat.screenState.messages.map { it.text }
+        )
+
         chat.openConversation(firstId)
+
         runCurrent()
-        assertEquals(listOf("primeira", "continuação"), chat.screenState.messages.map { it.text })
+
+        assertEquals(
+            listOf("primeira", "continuação"),
+            chat.screenState.messages.map { it.text }
+        )
+
         chat.openConversation(firstId)
+
         runCurrent()
+
         assertEquals(2, chat.screenState.messages.size)
     }
 
@@ -144,16 +228,26 @@ class ConversationControllersTest {
     fun doubleTapDoesNotDuplicateTheFirstSave() = runTest {
         val repository = FakeConversationRepository()
         repository.writeGate = CompletableDeferred()
+
         val conversations = ConversationController(repository, backgroundScope)
         val chat = ChatController(conversations, repository, backgroundScope)
+
         runCurrent()
+
         chat.changeMessageText("uma vez")
+
         val saving = chat.sendMessage()!!
+
         chat.changeMessageText("uma vez")
+
         assertNull(chat.sendMessage())
+
         repository.writeGate!!.complete(Unit)
+
         saving.join()
+
         runCurrent()
+
         assertEquals(1, repository.conversations.value.size)
         assertEquals(1, chat.screenState.messages.size)
         assertFalse(chat.screenState.isSending)
@@ -165,17 +259,29 @@ class ConversationControllersTest {
         val firstId = repository.appendUserMessage(null, "existente")
         val conversations = ConversationController(repository, backgroundScope)
         val chat = ChatController(conversations, repository, backgroundScope)
+
         runCurrent()
+
         chat.openConversation(firstId)
+
         runCurrent()
+
         repository.writeGate = CompletableDeferred()
+
         chat.changeMessageText("gravação pendente")
+
         val saving = chat.sendMessage()!!
+
         runCurrent()
+
         chat.newConversation()
+
         repository.writeGate!!.complete(Unit)
+
         saving.join()
+
         runCurrent()
+
         assertNull(conversations.screenState.currentConversationId)
         assertTrue(chat.screenState.messages.isEmpty())
         assertEquals(2, repository.getMessagesPage(firstId, 100, 0).size)
@@ -185,12 +291,17 @@ class ConversationControllersTest {
     fun saveFailurePreservesDraftAndDoesNotCreateConversation() = runTest {
         val repository = FakeConversationRepository()
         repository.failWrites = true
+
         val conversations = ConversationController(repository, backgroundScope)
         val chat = ChatController(conversations, repository, backgroundScope)
+
         runCurrent()
+
         chat.changeMessageText("não perder")
         chat.sendMessage()!!.join()
+
         runCurrent()
+
         assertEquals("não perder", chat.screenState.messageText)
         assertNotNull(chat.screenState.error)
         assertFalse(chat.screenState.isSending)
@@ -205,16 +316,18 @@ class ConversationControllersTest {
 
         val conversations = ConversationController(
             repository,
-            backgroundScope                             // Permite executar coroutines, que observam continuamente os Flows do repositório, durante o teste e cancelá-las automaticamente quando o teste termina.
+            backgroundScope // Permite executar coroutines, que observam continuamente os Flows do repositório, durante o teste e cancelá-las automaticamente quando o teste termina.
         )
 
-        val gate = CompletableDeferred<Unit>()          // Funciona como uma espécie de portão que controla a execução da coroutine.
+        val gate = CompletableDeferred<Unit>()
+        // Funciona como uma espécie de portão que controla a execução da coroutine.
 
-        val assistant = object : ChatAssistant {        // implementação anónima da interface.
+        val assistant = object : ChatAssistant {
+            // Implementação anónima da interface.
 
             override suspend fun generate(
                 messages: List<Message>
-            ) : String = error("Deve utilizar streaming.")
+            ): String = error("Deve utilizar streaming.")
 
             override fun generateStream(
                 messages: List<Message>
@@ -222,7 +335,7 @@ class ConversationControllersTest {
 
                 emit("Kotlin")
 
-                gate.await()                // O Flow suspende a sua execução.
+                gate.await() // O Flow suspende a sua execução.
 
                 emit(" é uma linguagem.")
             }
@@ -235,7 +348,8 @@ class ConversationControllersTest {
             assistant
         )
 
-        runCurrent()                    // Executa as tarefas que estão agendadas para o instante virtual atual.
+        runCurrent()
+        // Executa as tarefas que estão agendadas para o instante virtual atual.
 
         chat.changeMessageText("O que é Kotlin?")
 
@@ -252,14 +366,16 @@ class ConversationControllersTest {
 
         assertTrue(chat.screenState.isSending)
 
-        assertEquals(                   // O QUE É ISTO?
+        assertEquals(
             1,
             repository.getMessagesPage(id, 10, 0).size
         )
 
-        gate.complete(Unit)     // E permitimos que a geração termine.
+        gate.complete(Unit)
+        // Permitimos que a geração termine.
 
-        job?.join()                     // O QUE É ISTO?
+        job?.join()
+
         runCurrent()
 
         assertNull(chat.screenState.streamingMessage)
@@ -274,42 +390,319 @@ class ConversationControllersTest {
             repository.getMessagesPage(id, 10, 0).map { it.text }
         )
     }
+
+    @Test
+    fun temporaryConversationPreservesContextWithoutPersistence() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope
+        )
+
+        val requests = mutableListOf<List<Message>>()
+
+        val assistant = ChatAssistant { messages ->
+            requests.add(messages)
+            "resposta"
+        }
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            assistant
+        )
+
+        runCurrent()
+
+        chat.startTemporaryChat()
+
+        chat.changeMessageText("primeira")
+        chat.sendMessage()!!.join()
+
+        chat.changeMessageText("segunda")
+        chat.sendMessage()!!.join()
+
+        runCurrent()
+
+        assertEquals(
+            listOf("primeira", "resposta", "segunda"),
+            requests.last().map { it.text }
+        )
+
+        assertEquals(
+            listOf("primeira", "resposta", "segunda", "resposta"),
+            chat.screenState.messages.map { it.text }
+        )
+
+        assertTrue(chat.isTemporaryChat)
+
+        assertTrue(repository.conversations.value.isEmpty())
+
+        val id = chat.screenState.messages.first().conversationId
+
+        assertTrue(
+            repository.getMessagesPage(id, 10, 0).isEmpty()
+        )
+
+        chat.newConversation()
+
+        runCurrent()
+
+        assertFalse(chat.isTemporaryChat)
+        assertTrue(chat.screenState.messages.isEmpty())
+    }
+
+    @Test
+    fun cancellingNormalGenerationSavesPartialResponse() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope
+        )
+
+        val gate = CompletableDeferred<Unit>()
+
+        val assistant = object : ChatAssistant {
+
+            override suspend fun generate(
+                messages: List<Message>
+            ): String = error("Deve utilizar streaming.")
+
+            override fun generateStream(
+                messages: List<Message>
+            ): Flow<String> = flow {
+
+                emit("Resposta parcial")
+
+                gate.await()
+
+                emit(" concluída.")
+            }
+        }
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            assistant
+        )
+
+        runCurrent()
+
+        chat.changeMessageText("O que é Kotlin?")
+
+        val job = chat.sendMessage()!!
+
+        runCurrent()
+
+        val id = conversations.currentConversationId.value!!
+
+        assertTrue(chat.screenState.isSending)
+
+        // Apenas os primeiros oito caracteres foram disponibilizados.
+
+        assertEquals(
+            "Resposta",
+            chat.screenState.streamingMessage?.text
+        )
+
+        chat.cancelGeneration()
+
+        job.join()
+
+        runCurrent()
+
+        assertTrue(job.isCancelled)
+        assertFalse(chat.screenState.isSending)
+        assertTrue(chat.screenState.isGenerationCancelled)
+        assertNull(chat.screenState.streamingMessage)
+        assertNull(chat.screenState.error)
+
+        // A mensagem interrompida contém apenas o texto apresentado.
+
+        assertEquals(
+            "Resposta",
+            chat.screenState.interruptedMessage?.text
+        )
+
+        // Apenas o texto apresentado foi guardado no repositório.
+
+        assertEquals(
+            listOf("O que é Kotlin?", "Resposta"),
+            repository.getMessagesPage(id, 10, 0).map { it.text }
+        )
+    }
+
+    @Test
+    fun cancellingTemporaryGenerationSavesPartialResponse() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope
+        )
+
+        val gate = CompletableDeferred<Unit>()
+
+        val assistant = object : ChatAssistant {
+
+            override suspend fun generate(
+                messages: List<Message>
+            ): String = error("Deve utilizar streaming.")
+
+            override fun generateStream(
+                messages: List<Message>
+            ): Flow<String> = flow {
+
+                emit("Resposta parcial")
+
+                gate.await()
+
+                emit(" concluída.")
+            }
+        }
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            assistant
+        )
+
+        runCurrent()
+
+        chat.startTemporaryChat()
+
+        chat.changeMessageText("O que é Kotlin?")
+
+        val job = chat.sendMessage()!!
+
+        runCurrent()
+
+        assertTrue(chat.screenState.isSending)
+
+        // Apenas os primeiros oito caracteres foram disponibilizados.
+
+        assertEquals(
+            "Resposta",
+            chat.screenState.streamingMessage?.text
+        )
+
+        chat.cancelGeneration()
+
+        job.join()
+
+        runCurrent()
+
+        assertTrue(job.isCancelled)
+        assertFalse(chat.screenState.isSending)
+        assertTrue(chat.screenState.isGenerationCancelled)
+        assertNull(chat.screenState.streamingMessage)
+        assertNull(chat.screenState.error)
+
+        // A mensagem interrompida contém apenas o texto apresentado.
+
+        assertEquals(
+            "Resposta",
+            chat.screenState.interruptedMessage?.text
+        )
+
+        assertTrue(chat.isTemporaryChat)
+
+        // A resposta parcial permanece exclusivamente em memória.
+
+        assertEquals(
+            listOf("O que é Kotlin?", "Resposta"),
+            chat.screenState.messages.map { it.text }
+        )
+
+        assertTrue(repository.conversations.value.isEmpty())
+
+        val id = chat.screenState.messages.first().conversationId
+
+        assertTrue(
+            repository.getMessagesPage(id, 10, 0).isEmpty()
+        )
+    }
 }
 
 private class FakeConversationRepository : ConversationRepository {
-    override val conversations = MutableStateFlow<List<Conversation>>(emptyList())
-    private val messages = mutableMapOf<Uuid, MutableStateFlow<List<Message>>>()
+
+    override val conversations =
+        MutableStateFlow<List<Conversation>>(emptyList())
+
+    private val messages =
+        mutableMapOf<Uuid, MutableStateFlow<List<Message>>>()
+
     var failWrites = false
+
     var writeGate: CompletableDeferred<Unit>? = null
 
     override fun observeMessages(conversationId: Uuid) =
-        messages.getOrPut(conversationId) { MutableStateFlow(emptyList()) }
+        messages.getOrPut(conversationId) {
+            MutableStateFlow(emptyList())
+        }
 
     override suspend fun getConversation(conversationId: Uuid) =
         conversations.value.find { it.id == conversationId }
 
-    override suspend fun appendUserMessage(conversationId: Uuid?, text: String): Uuid {
+    override suspend fun appendUserMessage(
+        conversationId: Uuid?,
+        text: String
+    ): Uuid {
+
         writeGate?.await()
+
         if (failWrites) throw java.io.IOException("Test write failure")
+
         val id = conversationId ?: Uuid.random().also { newId ->
-            conversations.value = conversations.value + Conversation(newId, text, 0)
+            conversations.value += Conversation(newId, text, 0)
         }
+
         appendMessage(id, Author.USER, text)
+
         return id
     }
 
-    override suspend fun appendMessage(conversationId: Uuid, role: Author, text: String): Message {
+    override suspend fun appendMessage(
+        conversationId: Uuid,
+        role: Author,
+        text: String
+    ): Message {
+
         val flow = observeMessages(conversationId)
-        val message = Message(flow.value.size + 1L, conversationId, role, text, 0)
-        flow.value = flow.value + message
+
+        val message = Message(
+            flow.value.size + 1L,
+            conversationId,
+            role,
+            text,
+            0
+        )
+
+        flow.value += message
+
         return message
     }
 
-    override suspend fun getMessagesPage(conversationId: Uuid, limit: Int, offset: Int) =
+    override suspend fun getMessagesPage(
+        conversationId: Uuid,
+        limit: Int,
+        offset: Int
+    ) =
         observeMessages(conversationId).value.drop(offset).take(limit)
 
     override suspend fun deleteConversation(conversationId: Uuid) {
-        conversations.value = conversations.value.filterNot { it.id == conversationId }
+
+        conversations.value =
+            conversations.value.filterNot { it.id == conversationId }
+
         observeMessages(conversationId).value = emptyList()
     }
 }

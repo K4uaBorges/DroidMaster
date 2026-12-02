@@ -1,4 +1,4 @@
-package view.menu
+package view.menuDrawer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,7 +8,6 @@ import model.Conversation
 import androidx.compose.ui.Modifier
 import kotlin.uuid.Uuid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.runtime.key
 
 @Composable
 fun MenuHistoryView(

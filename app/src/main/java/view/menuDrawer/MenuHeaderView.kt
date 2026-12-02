@@ -1,4 +1,4 @@
-package view.menu
+package view.menuDrawer
 
 import DroidMaster.apps.R
 import androidx.compose.foundation.Image

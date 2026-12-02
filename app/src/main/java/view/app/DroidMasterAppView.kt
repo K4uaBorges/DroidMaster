@@ -17,10 +17,10 @@ import controller.ConversationController
 import controller.SharedController
 import storage.GeminiKeyStore
 import view.about.AboutMeScreen
-import view.chat.ActiveChatScreenMain
-import view.menu.MenuDrawerView
+import view.activeChat.ActiveChatScreenView
+import view.menuDrawer.MenuDrawerView
 import view.settings.SettingsScreen
-import view.title.TitleScreenMain
+import view.title.TitleScreenView
 
 @Composable
 fun DroidMasterAppView(
@@ -57,7 +57,7 @@ fun DroidMasterAppView(
             when (currentScreen) {
 
                 Screen.TITLE -> {
-                    TitleScreenMain(
+                    TitleScreenView(
                         controller = chatController,
                         onMenuClick = {
                             isMenuOpen = true
@@ -72,7 +72,7 @@ fun DroidMasterAppView(
                 }
 
                 Screen.ACTIVE_CHAT -> {
-                    ActiveChatScreenMain(
+                    ActiveChatScreenView(
                         controller = chatController,
                         conversationId = conversationController.screenState.currentConversationId,
                         sharedController = sharedController,
@@ -115,26 +115,20 @@ fun DroidMasterAppView(
                 onNewChatClick = {
                     currentScreen = Screen.TITLE
                     isMenuOpen = false
-                    if (chatController.isTemporaryChat) {
-                        chatController.exitTemporaryChat()
-                    } else {
-                        chatController.newConversation()
-                    }
+                    chatController.newConversation()
                 },
                 onTitleScreenClick = {
                     currentScreen = Screen.TITLE
                     isMenuOpen = false
-                    if (chatController.isTemporaryChat) {
-                        chatController.exitTemporaryChat()
-                    } else {
-                        chatController.newConversation()
-                    }
+                    chatController.newConversation()
                 },
                 onSettingsClick = {
+                    previousScreen = currentScreen
                     currentScreen = Screen.SETTINGS
                     isMenuOpen = false                      // PARA SER RETIRADO PORQUE AS DEFINIÇÕES SERÃO DENTRO DO MENU.
                 },
                 onAboutMeClick = {
+                    previousScreen = currentScreen
                     currentScreen = Screen.ABOUT
                     isMenuOpen = false                      // PARA SER RETIRADO PORQUE O ABOUT SERÁ DENTRO DO MENU.
                 }

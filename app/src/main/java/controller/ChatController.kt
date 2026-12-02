@@ -1,5 +1,6 @@
 ﻿package controller
 
+import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,23 +11,32 @@ import errors.MissingApiKeyException
 import errors.OfflineException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import model.Message
 import model.Author
 import storage.repository.ConversationRepository
 import view.theme.LocalDroidMasterTheme
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
-data class ChatViewState(
+data class ChatViewState(                           // O PROFESSOR UTILIZOU sealed interface com estados distintos. Por quê?
     val messageText: String = "",
     val messages: List<Message> = emptyList(),
     val isSending: Boolean = false,
     val error: String? = null,
-    val streamingMessage: Message? = null
+    val streamingMessage: Message? = null,
+    val isGenerationCancelled: Boolean = false,
+    val interruptedMessage: Message? = null,
 )
 
 class ChatController(
@@ -43,7 +53,9 @@ class ChatController(
 
     private var temporaryConversationId = Uuid.random()     // Estas propriedades servem para identificar se estamos numa conversa temporária,
     private var temporaryVersion = 0L                       //  atribuir-lhe um identificador apenas em memória e controlar os pedidos em curso.
-    private var temporaryJob: Job? = null
+
+    private var generationJob: Job? = null
+    private var partialTextOnCancel : String? = null
 
     init {
         scope.launch {
@@ -61,8 +73,26 @@ class ChatController(
                 if (conversationId != null) {
 
                     repository.observeMessages(conversationId)
-                        .catch { screenState = screenState.copy(error = "Não foi possível carregar as mensagens.") }
-                        .collect { messages -> screenState = screenState.copy(messages = messages) }
+                        .catch {
+                            if (
+                                !isTemporaryChat &&
+                                conversationController.currentConversationId.value == conversationId
+                            ) {
+                                screenState = screenState.copy(
+                                    error = "Não foi possível carregar as mensagens."
+                                )
+                            }
+                        }
+                        .collect { messages ->
+                            if (
+                                !isTemporaryChat &&
+                                conversationController.currentConversationId.value == conversationId
+                            ) {
+                                screenState = screenState.copy(
+                                    messages = messages
+                                )
+                            }
+                        }
                 }
             }
         }
@@ -72,37 +102,96 @@ class ChatController(
         provider: ChatAssistant,
         history: List<Message>,
         conversationId: Uuid,
-        isVisible: () -> Boolean        // Importante para evitar o problema das mensagens aparecerem nas conversas erradas.
-    ) : String {
+        isVisible: () -> Boolean,        // Importante para evitar o problema das mensagens aparecerem nas conversas erradas.
+        saveResponse: suspend (Message) -> Unit
+    ) {
 
         val response = StringBuilder()
 
         val order = (history.lastOrNull()?.order ?: 0L) + 1L    // VER O QUE É ISTO
         val timestamp = System.currentTimeMillis()
 
-        provider.generateStream(history).collect { fragment ->
+        var cancellation: CancellationException? = null
 
-            response.append(fragment)
+        try {
+            provider.generateStream(history).collect { fragment ->
 
-            if (isVisible() && response.isNotBlank()) {
+                var offset = 0
+                    // Posição até à qual já processámos o fragmento.
 
-                screenState = screenState.copy(
-                    streamingMessage = Message(
-                        order = order,
-                        conversationId = conversationId,
-                        role = Author.MODEL,
-                        text = response.toString(),
-                        timestamp = timestamp
-                    )
-                )
+                while (offset < fragment.length) {
+
+                    currentCoroutineContext().ensureActive()
+
+                    var end =  minOf(offset + 8, fragment.length)
+                        // Número de caracteres que vamos disponibilizar de cada vez.
+
+                    if (
+                        end < fragment.length &&
+                        fragment[end - 1].isHighSurrogate()
+                            // isHighSurrogate() evita dividir determinados caracteres Unicode, como emojis.
+                    ) {
+                        end++
+                    }
+
+                    response.append(fragment.substring(offset, end))
+
+                    offset = end
+
+                    if (isVisible() && response.isNotBlank()) {
+
+                        screenState = screenState.copy(
+                            streamingMessage = Message(
+                                order = order,
+                                conversationId = conversationId,
+                                role = Author.MODEL,
+                                text = response.toString(),
+                                timestamp = timestamp
+                            )
+                        )
+                    }
+
+                    delay(40.milliseconds)
+                }
             }
+
+            currentCoroutineContext().ensureActive()
+
+        } catch (error: CancellationException) {
+
+            if (partialTextOnCancel == null) throw error
+
+            cancellation = error
         }
 
-        if (response.isBlank()) {
+        val textToSave = if (cancellation != null) {
+            partialTextOnCancel ?: throw cancellation
+        } else {
+            response.toString()
+        }
+
+        if (textToSave.isBlank()) {
+
+            cancellation?.let { throw it }
+
             throw GeminiEmptyResponseException()
         }
 
-        return response.toString()
+        val message = Message(
+            order = order,
+            conversationId = conversationId,
+            role = Author.MODEL,
+            text = textToSave,
+            timestamp = timestamp
+        )
+
+        withContext(NonCancellable) {
+            saveResponse(message)
+        }
+
+        cancellation?.let { throw it }
+
+        currentCoroutineContext().ensureActive()
     }
 
     fun changeMessageText(nextText: String) {
@@ -110,18 +199,25 @@ class ChatController(
     }
 
     fun sendMessage(): Job? {
+
         val text = screenState.messageText.trim()
 
-        if (text.isEmpty() || screenState.isSending) return null
+        if (
+            text.isEmpty() ||
+            screenState.isSending ||
+            generationJob?.isCompleted == false
+        ) return null
 
         if (isTemporaryChat) return sendTemporaryMessage(text)
 
         val conversationId = conversationController.currentConversationId.value
         val selectionVersion = conversationController.selectionVersion
 
-        screenState = screenState.copy(messageText = "", isSending = true, error = null)
+        screenState = screenState.copy(
+            messageText = ""
+        )
 
-        return scope.launch {
+        return launchGeneration {
             var savedId: Uuid? = null
             var activeVersion = selectionVersion
 
@@ -139,34 +235,47 @@ class ChatController(
                 assistant?.let {
                     val history = repository.observeMessages(savedId).first()
 
-                    val answer = collectResponse(
+                    collectResponse(
                         provider = it,
                         history = history,
                         conversationId = savedId,
                         isVisible = {
                             !isTemporaryChat &&
-                                    conversationController.currentConversationId.value == savedId
+                            conversationController.currentConversationId.value == savedId
+                        },
+                        saveResponse = { message ->
+                            repository.appendMessage(
+                                message.conversationId,
+                                message.role,
+                                message.text
+                            )
                         }
                     )
-
-                    repository.appendMessage(savedId, Author.MODEL, answer)
-                        // Só chegamos aqui depois da recolha do Flow.
                 }
 
             } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                if (conversationController.selectionVersion == activeVersion) {
+                if (
+                    savedId == null &&
+                    conversationController.selectionVersion == selectionVersion
+                ) {
                     screenState = screenState.copy(
-                        messageText = if (savedId == null) screenState.messageText.ifBlank { text } else screenState.messageText,
-                        error = if (savedId == null) "Não foi possível guardar a mensagem. Tenta novamente." else errorMessage(error)
+                        messageText = screenState.messageText.ifBlank { text }
                     )
                 }
-            } finally {
-                if (!isTemporaryChat) {
+
+                throw error
+
+            } catch (error: Exception) {
+                if (conversationController.selectionVersion == activeVersion) {
+
                     screenState = screenState.copy(
-                        isSending = false,
-                        streamingMessage = null
+                        messageText = if (savedId == null)
+                            screenState.messageText.ifBlank { text }
+                                else screenState.messageText,
+
+                        error = if (savedId == null)
+                            "Não foi possível guardar a mensagem. Tenta novamente."
+                        else errorMessage(error)
                     )
                 }
             }
@@ -195,30 +304,33 @@ class ChatController(
         val provider = assistant ?: return null
         val version = conversationController.selectionVersion
 
-        if (screenState.isSending || screenState.messages.lastOrNull()?.role != Author.USER) return null
+        if (
+            screenState.isSending ||
+            screenState.messages.lastOrNull()?.role != Author.USER ||
+            generationJob?.isCompleted == false
+        ) return null
 
-        screenState = screenState.copy(
-            isSending = true,
-            error = null
-        )
-
-        return scope.launch {
+        return launchGeneration {
             try {
                 val history = repository.observeMessages(conversationId).first()
 
-                val answer = collectResponse(
+                collectResponse(
                     provider = provider,
                     history = history,
                     conversationId = conversationId,
                     isVisible = {
                         !isTemporaryChat &&
                                 conversationController.currentConversationId.value == conversationId
+                    },
+                    saveResponse = { message ->
+                        repository.appendMessage(
+                            message.conversationId,
+                            message.role,
+                            message.text
+                        )
+
                     }
                 )
-
-                repository.appendMessage(conversationId, Author.MODEL, answer)
-                    // Só chegamos aqui depois da recolha do Flow.
-
             } catch (error: CancellationException) {
                 throw error
 
@@ -226,19 +338,21 @@ class ChatController(
                 if (conversationController.selectionVersion == version) {
                     screenState = screenState.copy(error = errorMessage(error))
                 }
-
-            } finally {
-                if (!isTemporaryChat) {
-                    screenState = screenState.copy(
-                        isSending = false,
-                        streamingMessage = null
-                    )
-                }
             }
         }
     }
 
     fun openConversation(conversationId: Uuid) {
+
+        val conversations = conversationController.screenState.conversations
+
+        if (
+            conversations.none { it.id == conversationId}
+        ) {
+            return
+        }
+
+        if (isTemporaryChat) exitTemporaryChat()
 
         val isCurrent = conversationController.currentConversationId.value == conversationId
 
@@ -248,12 +362,19 @@ class ChatController(
                 messageText = "",
                 messages = if (isCurrent) screenState.messages else emptyList(),
                 error = null,
-                streamingMessage = if (isCurrent) screenState.streamingMessage else null
+                streamingMessage = if (isCurrent) screenState.streamingMessage else null,
+                isGenerationCancelled = false,
+                interruptedMessage = null
             )
         }
     }
 
     fun newConversation() {
+
+        if (isTemporaryChat) {
+            exitTemporaryChat()
+            return
+        }
 
         conversationController.newConversation()
 
@@ -261,21 +382,26 @@ class ChatController(
             messageText = "",
             messages = emptyList(),
             error = null,
-            streamingMessage = null)
+            streamingMessage = null,
+            isGenerationCancelled = false,
+            interruptedMessage = null
+        )
     }
-
 
     fun toggleTemporaryMode() {
         // Só permite alterar o modo antes de começar a conversa.
 
-        if (screenState.isSending || screenState.messages.isNotEmpty()) {
+        if (
+            screenState.isSending ||
+            screenState.messages.isNotEmpty() ||
+            generationJob?.isCompleted == false)
+        {
             return
         }
 
         if (!isTemporaryChat) {
-            temporaryJob?.cancel()
-            temporaryVersion++
 
+            temporaryVersion++
             temporaryConversationId = Uuid.random()
             conversationController.newConversation()
         }
@@ -284,24 +410,43 @@ class ChatController(
     }
 
     fun startTemporaryChat() {
-        temporaryJob?.cancel()
+
+        if (
+            !isTemporaryChat &&
+            generationJob?.isCompleted == false
+        ) return
+
         temporaryVersion++
+
+        if (isTemporaryChat) {
+            partialTextOnCancel = null
+            generationJob?.cancel()
+        }
 
         temporaryConversationId = Uuid.random()
         isTemporaryChat = true
-
         conversationController.newConversation()
-        screenState = ChatViewState()
+
+        screenState = screenState.copy(
+            isSending = generationJob?.isCompleted == false
+        )
     }
 
     fun exitTemporaryChat() {
-        temporaryJob?.cancel()
+
+        if (!isTemporaryChat) return
+
         temporaryVersion++
 
-        isTemporaryChat = false
+        partialTextOnCancel = null
+        generationJob?.cancel()
 
+        isTemporaryChat = false
         conversationController.newConversation()
-        screenState = ChatViewState()
+
+        screenState = ChatViewState(
+            isSending = generationJob?.isCompleted == false
+        )
     }
 
     private fun sendTemporaryMessage(text: String) : Job? {
@@ -322,36 +467,31 @@ class ChatController(
 
         screenState = screenState.copy(
             messageText = "",
-            messages = history,
-            isSending = true,
-            error = null
+            messages = history
         )
 
-        val job = scope.launch {
+        return launchGeneration {
             try {
-                val answer = collectResponse(
+                collectResponse(
                     provider = provider,
                     history = history,
                     conversationId = conversationId,
                     isVisible = {
-                        isTemporaryChat && temporaryVersion == version
+                        isTemporaryChat &&
+                        temporaryVersion == version
+                    },
+                    saveResponse = { message ->
+                        if (
+                            isTemporaryChat &&
+                            temporaryVersion == version
+                        ) {
+                            screenState = screenState.copy(
+                                messages = screenState.messages + message
+                            )
+                        }
                     }
                 )
 
-                if (isTemporaryChat && temporaryVersion == version) {
-                    // Verifica se ainda estamos na mesma sessão temporária.
-
-                    val modelMessage = Message(
-                        order = history.size.toLong() + 1,
-                        conversationId = conversationId,
-                        role = Author.MODEL,
-                        text = answer
-                    )
-
-                    screenState = screenState.copy(
-                        messages = screenState.messages + modelMessage
-                    )
-                }
             } catch (error: CancellationException) {
                 throw error
 
@@ -362,18 +502,57 @@ class ChatController(
                     )
                 }
 
+            }
+        }
+    }
+
+    private fun launchGeneration(                       // A gestão da coroutine e do estado.
+        action: suspend () -> Unit
+    ) : Job {
+
+        partialTextOnCancel = null
+
+        screenState = screenState.copy(
+            isSending = true,
+            isGenerationCancelled = false,
+            streamingMessage = null,
+            error = null,
+            interruptedMessage = null
+        )
+
+        val job = scope.launch(
+            start = CoroutineStart.UNDISPATCHED         // Permite que a coroutine comece imediatamente até encontrar o primeiro ponto de suspensão.
+        ) {
+            try {
+                action()
             } finally {
-                if (isTemporaryChat && temporaryVersion == version) {
-                    screenState = screenState.copy(
-                        isSending = false,
-                        streamingMessage = null)
-                }
+                screenState = screenState.copy(
+                    isSending = false,
+                    streamingMessage = null
+                )
             }
         }
 
-        temporaryJob = job
-            // Guarda a referência à operação em curso, para podermos cancelá-la quando saímos da conversa temporária.
-
+        generationJob = job
         return job
+    }
+
+    fun cancelGeneration() {
+
+        val job = generationJob?: return
+
+        if (!job.isActive) return
+
+        val interruptedMessage = screenState.streamingMessage
+
+        partialTextOnCancel = interruptedMessage?.text.orEmpty()
+
+        screenState = screenState.copy(
+            isGenerationCancelled = true,
+            streamingMessage = null,
+            interruptedMessage = interruptedMessage
+        )
+
+        job.cancel()
     }
 }

@@ -1,4 +1,4 @@
-package view.chat
+package view.title
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -33,7 +33,7 @@ import androidx.compose.runtime.getValue
 import view.theme.LocalDroidMasterTheme
 
 @Composable
-fun ChatInput(
+fun TitleInputView(
     value: String,
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,

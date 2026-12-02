@@ -1,4 +1,4 @@
-package view.menu
+package view.menuDrawer
 
 
 import androidx.compose.foundation.layout.Box
@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import view.theme.LocalDroidMasterTheme
 
 @Composable
-fun SearchInput(
+fun SearchInputView(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier
