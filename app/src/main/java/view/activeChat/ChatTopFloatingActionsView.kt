@@ -46,7 +46,7 @@ fun ChatTopFloatingActionsView(
         Surface(
             onClick = onMenuClick,
             shape = CircleShape,
-            color = theme.colors.secondaryColor,
+            color = theme.colors.bubbleColor,
             shadowElevation = 8.dp
         ) {
             Box(
@@ -55,8 +55,9 @@ fun ChatTopFloatingActionsView(
             ) {
                 Icon(
                     imageVector = Icons.Default.Menu,
-                    modifier = modifier.size(28.dp),
-                    contentDescription = "Abrir Menu"
+                    modifier = modifier.size(32.dp),
+                    contentDescription = "Abrir Menu",
+                    tint = theme.colors.disabledIconColor
                 )
             }
         }
@@ -64,7 +65,7 @@ fun ChatTopFloatingActionsView(
         // Botão partilha em círculo.
         Surface(
             shape = CircleShape,
-            color = theme.colors.secondaryColor,
+            color = theme.colors.bubbleColor,
             shadowElevation = 8.dp
         ) {
             Box(
@@ -76,7 +77,7 @@ fun ChatTopFloatingActionsView(
                         conversationId = conversationId,
                         destination = Shared.People(),
                         controller = sharedController,
-                        modifier = modifier.size(26.dp),
+                        modifier = modifier.size(30.dp)
                     )
                 }
             }

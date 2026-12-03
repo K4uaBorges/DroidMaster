@@ -136,7 +136,7 @@ fun MessageView(
                         }
 
                         codeBlock {
-                            backgroundColor = theme.colors.userBubbleColor
+                            backgroundColor = theme.colors.bubbleColor
                             color = Color.Black
 
                             borderColor = Color.Transparent
@@ -145,7 +145,7 @@ fun MessageView(
                             cornerRadius = 12.dp
                             padding = 12.dp
 
-                            fontSize = 16.sp
+                            fontSize = 14.sp
                             lineHeight = 21.sp
                         }
 

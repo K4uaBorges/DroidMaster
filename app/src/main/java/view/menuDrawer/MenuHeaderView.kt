@@ -5,6 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import view.theme.LocalDroidMasterTheme
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.draw.scale
 
 
 @Composable
@@ -63,8 +66,9 @@ fun MenuHeaderView(
                     ),
                     contentDescription = "DroidMaster Logo",
                     modifier = Modifier
-                        .fillMaxWidth(),
-                    contentScale = ContentScale.FillWidth
+                        .fillMaxSize()
+                        .scale(scaleX = 1.15f, scaleY = 1.05f),
+                    contentScale = ContentScale.FillBounds
                 )
             }
         }
@@ -78,7 +82,7 @@ fun MenuHeaderView(
                 Icon(
                     imageVector = if (searching) Icons.Default.Close else Icons.Default.Search,
                     contentDescription = if (searching) "Fechar pesquisa" else "Pesquisar conversas",
-                    tint = theme.colors.tertiaryColor,
+                    tint = theme.colors.disabledIconColor,
                     modifier = Modifier.size(32.dp)
                 )
             }

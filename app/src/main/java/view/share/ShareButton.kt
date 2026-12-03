@@ -15,6 +15,7 @@ import controller.SharedController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import model.Shared
+import view.theme.LocalDroidMasterTheme
 import kotlin.uuid.Uuid
 
 @Composable
@@ -25,6 +26,7 @@ fun SharedButton(
     modifier: Modifier = Modifier
 ) {
 
+    val theme = LocalDroidMasterTheme.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -80,7 +82,8 @@ fun SharedButton(
         Icon(
             imageVector = Icons.Default.Share,
             modifier = modifier,
-            contentDescription = "Partilhar conversa"
+            contentDescription = "Partilhar conversa",
+            tint = theme.colors.disabledIconColor
         )
     }
 }

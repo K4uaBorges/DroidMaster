@@ -191,6 +191,8 @@ fun MenuDrawerView(
                             }
                         }
 
+                        Spacer(modifier = Modifier.height(12.dp))
+
                         MenuActionsView(
                             onNewChatClick = onNewChatClick,
                             onSettingsClick = onSettingsClick,
