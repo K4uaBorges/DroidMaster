@@ -24,4 +24,7 @@ interface ConversationDao {
 
     @Query("DELETE FROM conversations WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("UPDATE conversations SET title =:title WHERE id =:id")
+    suspend fun updateTitle(id: String, title: String)
 }

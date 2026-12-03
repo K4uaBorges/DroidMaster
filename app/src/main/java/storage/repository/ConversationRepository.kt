@@ -14,4 +14,5 @@ interface ConversationRepository {
     suspend fun appendMessage(conversationId: Uuid, role: Author, text: String): Message
     suspend fun getMessagesPage(conversationId: Uuid, limit: Int, offset: Int): List<Message>
     suspend fun deleteConversation(conversationId: Uuid)
+    suspend fun updateTitle(conversationId: Uuid, title: String)
 }

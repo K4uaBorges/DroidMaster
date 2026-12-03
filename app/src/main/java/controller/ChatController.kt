@@ -1,9 +1,11 @@
 ﻿package controller
 
+import android.util.Log
 import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import api.ConversationTitleGenerator
 import api.interfaces.ChatAssistant
 import errors.GeminiEmptyResponseException
 import errors.GeminiHttpException
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import model.Message
 import model.Author
+import org.apache.logging.log4j.message.StringFormattedMessage
 import storage.repository.ConversationRepository
 import view.theme.LocalDroidMasterTheme
 import kotlin.time.Duration.Companion.milliseconds
@@ -43,7 +46,8 @@ class ChatController(
     private val conversationController: ConversationController,
     private val repository: ConversationRepository,
     private val scope: CoroutineScope,
-    private val assistant: ChatAssistant? = null
+    private val assistant: ChatAssistant? = null,
+    private val titleGenerator: ConversationTitleGenerator? = null
 ) {
     var screenState by mutableStateOf(ChatViewState())
         private set
@@ -61,6 +65,7 @@ class ChatController(
         scope.launch {
 
             conversationController.currentConversationId.collectLatest { conversationId ->
+                // Alterações da conversa selecionada.
 
                 if (isTemporaryChat) return@collectLatest                   // impede que o observador das conversas guardadas substitua as mensagens temporárias enquanto estivermos nesse modo.
 
@@ -84,6 +89,8 @@ class ChatController(
                             }
                         }
                         .collect { messages ->
+                            // Alterações das mensagens dessa conversa.
+
                             if (
                                 !isTemporaryChat &&
                                 conversationController.currentConversationId.value == conversationId
@@ -223,7 +230,11 @@ class ChatController(
 
             try {
                 savedId = repository.appendUserMessage(conversationId, text)
-                // A completed save must not take the user back to a chat they have left.
+                    // A completed save must not take the user back to a chat they have left.
+
+                if (conversationId == null) {
+                    generateConversationTitle(savedId, text)
+                }
 
                 if (conversationController.selectionVersion == selectionVersion) {
 
@@ -278,6 +289,43 @@ class ChatController(
                         else errorMessage(error)
                     )
                 }
+            }
+        }
+    }
+
+    private fun generateConversationTitle(
+        conversationId: Uuid,
+        firstMessage: String
+    ) {
+
+        val generator =  titleGenerator ?: return
+
+        scope.launch {          // Com uma nova coroutine, não bloqueamos a geração da resposta principal.
+            try {
+                Log.d("SmartTitle", "A iniciar geração de título.")
+
+                val title = generator.generateTitle(
+                    conversationId,
+                    firstMessage
+                )
+
+                Log.d("SmartTitle", "Título gerado: $title.")
+
+                if (title.isNotBlank()) {
+                    repository.updateTitle(
+                        conversationId,
+                        title
+                    )
+
+                    Log.d("SmartTitle", "Título atualizado na Room.")
+                }
+
+
+            } catch (error: CancellationException) {
+                throw error
+
+            } catch (error: Exception) {
+                Log.e("SmartTitle", "Erro ao gerar título.", error)
             }
         }
     }

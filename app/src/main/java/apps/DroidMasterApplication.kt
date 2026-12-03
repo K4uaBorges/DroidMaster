@@ -1,8 +1,10 @@
 package apps
 
 import android.app.Application
+import api.ConversationTitleGenerator
 import api.GeminiAPI
 import api.GeminiChatAssistant
+import api.SystemInstructions
 import api.createGeminiClient
 import controller.ChatController
 import controller.ConversationController
@@ -31,12 +33,28 @@ class DroidMasterApplication : Application() {
         ConversationController(conversationRepository, applicationScope)
     }
 
+    val conversationTitleGenerator by lazy {
+        ConversationTitleGenerator(
+            GeminiChatAssistant(
+                this,
+                geminiKeyStore,
+                ::createGeminiAPI,
+                SystemInstructions.TITLE_GENERATOR
+            )
+        )
+    }
+
     val chatController by lazy {
         ChatController(
             conversationController,
             conversationRepository,
             applicationScope,
-            GeminiChatAssistant(this, geminiKeyStore, ::createGeminiAPI)
+            GeminiChatAssistant(
+                this,
+                geminiKeyStore,
+                ::createGeminiAPI
+            ),
+            conversationTitleGenerator
         )
     }
 }

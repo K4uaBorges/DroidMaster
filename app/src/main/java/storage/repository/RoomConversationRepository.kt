@@ -62,6 +62,15 @@ class RoomConversationRepository(private val database: AppDatabase) : Conversati
 
     override suspend fun deleteConversation(conversationId: Uuid) =
         conversationDao.deleteById(conversationId.toString())
+
+    override suspend fun updateTitle(conversationId: Uuid, title: String) {
+
+        require(title.isNotBlank()) {
+            "O título não pode estar vazio"
+        }
+
+        conversationDao.updateTitle(id = conversationId.toString(), title = title.trim())
+    }
 }
 
 private fun ConversationEntity.toModel() = Conversation(Uuid.parse(id), title, createdAt)

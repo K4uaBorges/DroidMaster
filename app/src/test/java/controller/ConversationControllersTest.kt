@@ -705,4 +705,17 @@ private class FakeConversationRepository : ConversationRepository {
 
         observeMessages(conversationId).value = emptyList()
     }
+
+    override suspend fun updateTitle(
+        conversationId: Uuid,
+        title: String
+    ) {
+        conversations.value = conversations.value.map {
+            if (it.id == conversationId) {
+                it.copy(title = title)
+            } else {
+                it
+            }
+        }
+    }
 }
