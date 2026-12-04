@@ -71,9 +71,53 @@ object DroidMasterPalettes {
         inputTextColor = Color.Black,
         placeholderColor = Color(0xFF8F7D76),
         buttonColor = Color(0xFF1976D2),
-        disabledButtonColor = Color.Transparent,
+        disabledButtonColor = Color(0xFFE3F2FD),
         iconColor = Color.White,
-        disabledIconColor = Color.Black
+        disabledIconColor = Color(0xFF0D47A1)
+    )
+
+    val forest = DroidMasterColors(
+        primaryColor = Color(0xFF1E7900),
+        secondaryColor = Color(0xFFE6F4E7),
+        tertiaryColor = Color(0xFF1B5E20),
+        backgroundColor = Color.White,
+        textColor = Color.Black,
+
+        userBubbleColor = Color(0xFF1E7900),
+        userTextColor = Color.White,
+
+        timeBubbleColor = Color(0xFFE6F4E7),
+        timeTextColor = Color(0xFF1B5E20),
+
+        bubbleColor = Color(0xFFE6F4E7),
+        inputTextColor = Color.Black,
+        placeholderColor = Color(0xFF8F7D76),
+        buttonColor = Color(0xFF1E7900),
+        disabledButtonColor = Color(0xFFE6F4E7),
+        iconColor = Color.White,
+        disabledIconColor = Color(0xFF1B5E20)
+    )
+
+    val dark = DroidMasterColors(
+        primaryColor = Color(0xFF343434),
+        secondaryColor = Color(0xFFA84F35),
+        tertiaryColor = Color(0xFFFFE6DC),
+        backgroundColor = Color(0xFF262726),
+        textColor = Color.White,
+
+        userBubbleColor = Color(0xFFFFE6DC),
+        userTextColor = Color.Black,
+
+        timeBubbleColor = Color(0xFFA84F35),
+        timeTextColor = Color(0xFFFFE6DC),
+
+        bubbleColor = Color(0xFFA84F35),
+        inputTextColor = Color.White,
+        placeholderColor = Color(0xffebebeb),
+        buttonColor = Color(0xFFFFE6DC),
+        disabledButtonColor = Color(0xFFA84F35),
+        iconColor = Color(0xFFA84F35),
+        disabledIconColor = Color(0xFFFFE6DC)
     )
 
 }

@@ -1,4 +1,4 @@
-package view.menuDrawer
+package view.drawer.menu
 
 
 import androidx.compose.foundation.layout.Box

@@ -37,7 +37,12 @@ fun TitleTopFloatingActionsView(
             theme.colors.buttonColor
         else
             theme.colors.disabledButtonColor,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = tween(durationMillis =
+            if (theme.animations.isEnabled)
+                theme.animations.durationMillis
+            else
+                0
+        ),
         label = "SendButtonColor"
     )
 
@@ -46,7 +51,12 @@ fun TitleTopFloatingActionsView(
             theme.colors.iconColor
         else
             theme.colors.disabledIconColor,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = tween(durationMillis =
+            if (theme.animations.isEnabled)
+                theme.animations.durationMillis
+            else
+                0
+        ),
         label = "SendIconColor"
     )
 

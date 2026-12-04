@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.swmansion.enriched.markdown.compose.EnrichedMarkdownText
 import com.swmansion.enriched.markdown.compose.material3.rememberMaterialMarkdownStyle
 import com.swmansion.enriched.markdown.math.LatexMathPlugin
+import com.swmansion.enriched.markdown.math.compose.inlineMath
 import com.swmansion.enriched.markdown.math.compose.math
 import view.theme.LocalDroidMasterTheme
 
@@ -128,16 +129,27 @@ fun MessageView(
 
                         math {
                             backgroundColor = Color.Transparent
-                            color = Color.Black
+                            color = theme.colors.textColor
                             fontSize = 22.sp
                             padding = 12.dp
                             marginBottom = 16.dp
                             alignment = Alignment.CenterHorizontally
                         }
 
+                        inlineMath {
+                            color = theme.colors.textColor
+                        }
+
+                        code {
+                            color = theme.colors.textColor
+                            backgroundColor = theme.colors.textColor.copy(alpha = 0.10f)
+                            borderColor = Color.Transparent
+                            fontSize = 15.sp
+                        }
+
                         codeBlock {
                             backgroundColor = theme.colors.bubbleColor
-                            color = Color.Black
+                            color = theme.colors.textColor
 
                             borderColor = Color.Transparent
                             borderWidth = 0.dp
@@ -150,45 +162,56 @@ fun MessageView(
                         }
 
                         paragraph {
+                            color = theme.colors.textColor
                             fontSize = 18.sp
                             lineHeight = 32.sp
                             marginBottom = 22.dp
                         }
 
                         h1 {
+                            color = theme.colors.textColor
                             fontSize = 28.sp
                             lineHeight = 29.sp
                             fontWeight = FontWeight.SemiBold
                         }
 
                         h2 {
+                            color = theme.colors.textColor
                             fontSize = 26.sp
                             lineHeight = 27.sp
                             fontWeight = FontWeight.SemiBold
                         }
 
                         h3 {
+                            color = theme.colors.textColor
                             fontSize = 22.sp
                             lineHeight = 25.sp
                             fontWeight = FontWeight.SemiBold
                         }
 
                         h4 {
+                            color = theme.colors.textColor
                             fontSize = 20.sp
                             fontWeight = FontWeight.SemiBold
                         }
 
                         h5 {
+                            color = theme.colors.textColor
                             fontSize = 18.sp
                             fontWeight = FontWeight.SemiBold
                         }
 
                         h6 {
+                            color = theme.colors.textColor
                             fontSize = 18.sp
                             fontWeight = FontWeight.SemiBold
                         }
 
                         list {
+                            color = theme.colors.textColor
+                            markerColor = theme.colors.textColor
+                            bulletColor = theme.colors.textColor
+
                             fontSize = 18.sp
                             lineHeight = 32.sp
                             marginBottom = 18.dp

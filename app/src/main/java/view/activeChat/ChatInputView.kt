@@ -46,7 +46,6 @@ fun ChatInputView(
 ) {
 
     val canSend = value.isNotBlank() && enabled
-
     val canUseButton = canSend || isGenerating
 
     val theme = LocalDroidMasterTheme.current

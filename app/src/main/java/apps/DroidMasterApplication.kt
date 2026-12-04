@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import storage.AppDatabase
+import storage.AppearanceSettingsStore
 import storage.GeminiKeyStore
 import storage.repository.RoomConversationRepository
 
@@ -26,6 +27,8 @@ class DroidMasterApplication : Application() {
 
     val geminiClient by lazy { createGeminiClient() }
     val geminiKeyStore by lazy { GeminiKeyStore(this) }
+
+    val appearanceSettingsStore by lazy { AppearanceSettingsStore(this) }
 
     fun createGeminiAPI(apiKey: String): GeminiAPI = GeminiAPI(geminiClient, apiKey)
 

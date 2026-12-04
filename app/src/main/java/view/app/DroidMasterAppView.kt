@@ -18,8 +18,9 @@ import controller.SharedController
 import storage.GeminiKeyStore
 import view.about.AboutMeScreen
 import view.activeChat.ActiveChatScreenView
-import view.menuDrawer.MenuDrawerView
+import view.drawer.DrawerView
 import view.settings.SettingsScreen
+import view.theme.LocalDroidMasterTheme
 import view.title.TitleScreenView
 
 @Composable
@@ -27,8 +28,12 @@ fun DroidMasterAppView(
     chatController: ChatController,
     conversationController: ConversationController,
     sharedController: SharedController,
-    keyStore: GeminiKeyStore
+    keyStore: GeminiKeyStore,
+    onPaletteChange: (String) -> Unit,
+    onAnimationsEnabledChange: (Boolean) -> Unit
 ) {
+
+    val theme = LocalDroidMasterTheme.current
 
     var currentScreen by remember {
         mutableStateOf(Screen.TITLE)
@@ -38,13 +43,14 @@ fun DroidMasterAppView(
         mutableStateOf(Screen.TITLE)
     }
 
-    var isMenuOpen by remember {
+    var isMenuOpen by remember {                // ISTO DEVIA ESTAR NO CONTROLLER
         mutableStateOf(false)
     }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color.Transparent
+        containerColor = theme.colors.backgroundColor,
+        contentColor = theme.colors.textColor
     ) { innerPadding ->
 
         Box(
@@ -101,7 +107,7 @@ fun DroidMasterAppView(
                 }
             }
 
-            MenuDrawerView(
+            DrawerView(
                 isOpen = isMenuOpen,
                 onClose = {
                     isMenuOpen = false
@@ -122,16 +128,14 @@ fun DroidMasterAppView(
                     isMenuOpen = false
                     chatController.newConversation()
                 },
-                onSettingsClick = {
-                    previousScreen = currentScreen
-                    currentScreen = Screen.SETTINGS
-                    isMenuOpen = false                      // PARA SER RETIRADO PORQUE AS DEFINIÇÕES SERÃO DENTRO DO MENU.
-                },
+                keyStore = keyStore,
                 onAboutMeClick = {
                     previousScreen = currentScreen
                     currentScreen = Screen.ABOUT
                     isMenuOpen = false                      // PARA SER RETIRADO PORQUE O ABOUT SERÁ DENTRO DO MENU.
-                }
+                },
+                onPaletteChange = onPaletteChange,
+                onAnimationsEnabledChange = onAnimationsEnabledChange
             )
         }
     }

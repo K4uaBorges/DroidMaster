@@ -1,4 +1,4 @@
-package view.menuDrawer
+package view.drawer.menu
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +18,7 @@ fun MenuHistoryView(
 
     LazyColumn(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(
             items = conversations,

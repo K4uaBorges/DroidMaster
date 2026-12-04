@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import controller.ChatController
+import view.theme.LocalDroidMasterTheme
 
 @Composable
 fun TitleScreenView(
@@ -24,10 +25,13 @@ fun TitleScreenView(
     modifier: Modifier = Modifier
 ) {
 
+    val theme = LocalDroidMasterTheme.current
+
     val state = controller.screenState
 
     Scaffold(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        containerColor = theme.colors.backgroundColor
     ) { innerPadding ->
 
         Box(
@@ -92,6 +96,12 @@ fun TitleScreenView(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+
+            TitleFooterView(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+            )
         }
     }
 }

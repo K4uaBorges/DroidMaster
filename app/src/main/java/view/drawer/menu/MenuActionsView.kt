@@ -1,4 +1,4 @@
-package view.menuDrawer
+package view.drawer.menu
 
 import DroidMaster.apps.R
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +46,8 @@ fun MenuActionsView(
             onClick = onNewChatClick,
             modifier = Modifier.height(56.dp),
             shape = RoundedCornerShape(28.dp),
-            color = theme.colors.tertiaryColor
+            color = theme.colors.tertiaryColor,
+            shadowElevation = 4.dp
         ) {
 
             Row(

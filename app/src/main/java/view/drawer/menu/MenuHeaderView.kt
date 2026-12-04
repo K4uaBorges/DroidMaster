@@ -1,11 +1,10 @@
-package view.menuDrawer
+package view.drawer.menu
 
 import DroidMaster.apps.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,8 +23,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import view.theme.LocalDroidMasterTheme
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.ColorFilter
 
 
 @Composable
@@ -50,7 +49,8 @@ fun MenuHeaderView(
                 .height(56.dp),
             shape = RoundedCornerShape(28.dp),
             color = theme.colors.bubbleColor,
-            onClick = onLogoClick
+            onClick = onLogoClick,
+            shadowElevation = 10.dp
         ) {
 
             Box(
@@ -68,22 +68,25 @@ fun MenuHeaderView(
                     modifier = Modifier
                         .fillMaxSize()
                         .scale(scaleX = 1.15f, scaleY = 1.05f),
-                    contentScale = ContentScale.FillBounds
+                    contentScale = ContentScale.FillBounds,
+                    colorFilter = ColorFilter.tint(theme.colors.textColor)
                 )
             }
         }
+
         Surface(
             onClick = onSearchClick,
             modifier = Modifier.size(56.dp),
             shape = CircleShape,
-            color = theme.colors.bubbleColor
+            color = if (searching) theme.colors.buttonColor else theme.colors.disabledButtonColor,
+            shadowElevation = 8.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = if (searching) Icons.Default.Close else Icons.Default.Search,
+                    imageVector = Icons.Default.Search,
                     contentDescription = if (searching) "Fechar pesquisa" else "Pesquisar conversas",
-                    tint = theme.colors.disabledIconColor,
-                    modifier = Modifier.size(32.dp)
+                    tint = if (searching) theme.colors.iconColor else theme.colors.disabledIconColor,
+                    modifier = Modifier.size(34.dp)
                 )
             }
         }

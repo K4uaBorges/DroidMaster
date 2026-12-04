@@ -55,6 +55,8 @@ android {
 dependencies {
     implementation("com.swmansion.enriched.markdown:compose:0.3.0")
     implementation("com.swmansion.enriched.markdown:math:0.3.0")
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.foundation.layout)
 
     implementation(libs.androidx.datastore.preferences)
     implementation(platform(libs.androidx.compose.bom))
@@ -67,6 +69,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.firebase.perf)
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.firebase.ai)

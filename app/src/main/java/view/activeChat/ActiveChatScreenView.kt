@@ -39,6 +39,8 @@ fun ActiveChatScreenView(
     modifier: Modifier = Modifier
 ) {
 
+    val theme = LocalDroidMasterTheme.current
+
     val state = controller.screenState
 
     val visibleMessages = rememberPresentedMessages(            // Estamos a verificar se a mensagem provisória ainda não existe entre as mensagens concluídas.
@@ -50,7 +52,9 @@ fun ActiveChatScreenView(
     )
 
     Scaffold(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        contentColor = theme.colors.textColor,
+        containerColor = theme.colors.backgroundColor
     ) { innerPadding ->
 
         Column(
@@ -144,8 +148,6 @@ private fun rememberPresentedMessages(
     isGenerationCancelled: Boolean,
     interruptedMessage: Message?
 ) : List<Message> {
-
-    val theme = LocalDroidMasterTheme.current
 
     val lastMessageByUser = messages.lastOrNull {
         it.role == Author.USER
