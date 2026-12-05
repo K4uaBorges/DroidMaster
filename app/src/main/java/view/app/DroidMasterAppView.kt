@@ -30,7 +30,8 @@ fun DroidMasterAppView(
     sharedController: SharedController,
     keyStore: GeminiKeyStore,
     onPaletteChange: (String) -> Unit,
-    onAnimationsEnabledChange: (Boolean) -> Unit
+    onAnimationsEnabledChange: (Boolean) -> Unit,
+    onAnimationsDurationChange: (Int) -> Unit
 ) {
 
     val theme = LocalDroidMasterTheme.current
@@ -135,7 +136,8 @@ fun DroidMasterAppView(
                     isMenuOpen = false                      // PARA SER RETIRADO PORQUE O ABOUT SERÁ DENTRO DO MENU.
                 },
                 onPaletteChange = onPaletteChange,
-                onAnimationsEnabledChange = onAnimationsEnabledChange
+                onAnimationsEnabledChange = onAnimationsEnabledChange,
+                onAnimationDurationChange = onAnimationsDurationChange
             )
         }
     }

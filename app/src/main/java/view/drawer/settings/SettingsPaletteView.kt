@@ -77,40 +77,10 @@ fun SettingsPaletteView(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            Surface(
-                onClick = onBack,
-                modifier = Modifier.size(56.dp),
-                shape = CircleShape,
-                color = theme.colors.bubbleColor,
-                shadowElevation = 4.dp
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar",
-                        tint = theme.colors.tertiaryColor
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Paleta de cores",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = theme.colors.textColor
-                )
-            }
-
-            Spacer(Modifier.width(56.dp))
-        }
+        SettingsHeaderView(
+            title = "Paletas de Cores",
+            onBack = onBack
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),

@@ -28,7 +28,7 @@ fun SettingsSectionView(
         Text(
             text = title,
             color = theme.colors.tertiaryColor,
-            fontSize = 14.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 8.dp)
         )

@@ -60,6 +60,8 @@ class AppearanceSettingsStore(
         }
     }
     suspend fun setAnimationDuration(durationMillis: Int) {
+        require(durationMillis in listOf(200, 300, 400, 500))
+
         context.appearanceDataStore.edit { preferences ->
             preferences[animationDurationKey] = durationMillis
         }

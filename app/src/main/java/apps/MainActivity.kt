@@ -65,6 +65,13 @@ class MainActivity : ComponentActivity() {
                                 .appearanceSettingsStore
                                 .setAnimationsEnabled(enabled)
                         }
+                    },
+                    onAnimationsDurationChange = { duration ->
+                        scope.launch {
+                            droidMasterApplication
+                                .appearanceSettingsStore
+                                .setAnimationDuration(duration)
+                        }
                     }
                 )
             }

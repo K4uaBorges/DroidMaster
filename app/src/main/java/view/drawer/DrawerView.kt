@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import model.Conversation
 import storage.GeminiKeyStore
 import view.drawer.menu.MenuView
+import view.drawer.settings.AboutDroidMasterView
+import view.drawer.settings.AboutUsView
 import view.drawer.settings.SettingsGeminiKeyView
 import view.drawer.settings.SettingsPaletteView
 import view.drawer.settings.SettingsView
@@ -51,6 +53,7 @@ fun DrawerView(
     onAboutMeClick: () -> Unit,
     onPaletteChange: (String) -> Unit,
     onAnimationsEnabledChange: (Boolean) -> Unit,
+    onAnimationDurationChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -160,23 +163,29 @@ fun DrawerView(
                     AnimatedContent(
                         targetState = currentScreen,
                         transitionSpec = {
-                            if (targetState == DrawerScreens.SETTINGS) {
 
-                                slideInHorizontally(
-                                    initialOffsetX = { -it },
-                                    animationSpec = tween(duration)
-                                ) togetherWith slideOutHorizontally(
-                                    targetOffsetX = { it },
-                                    animationSpec = tween(duration)
-                                )
+                            val isGoingForward =
+                                targetState.navigationLevel > initialState.navigationLevel
 
-                            } else {
+                            if (isGoingForward) {
 
+                                // Avançar: entra pela direita e sai pela esquerda.
                                 slideInHorizontally(
                                     initialOffsetX = { it },
                                     animationSpec = tween(duration)
                                 ) togetherWith slideOutHorizontally(
                                     targetOffsetX = { -it },
+                                    animationSpec = tween(duration)
+                                )
+
+                            } else {
+
+                                // Recuar: entra pela esquerda e sai pela direita.
+                                slideInHorizontally(
+                                    initialOffsetX = { -it },
+                                    animationSpec = tween(duration)
+                                ) togetherWith slideOutHorizontally(
+                                    targetOffsetX = { it },
                                     animationSpec = tween(duration)
                                 )
                             }
@@ -227,6 +236,16 @@ fun DrawerView(
                                         currentScreen = DrawerScreens.PALETTE
                                     },
                                     onAnimationsEnabledChange = onAnimationsEnabledChange,
+                                    onAnimationDurationChange = onAnimationDurationChange,
+                                    onGeminiKeyClick = {
+                                        currentScreen = DrawerScreens.GEMINI_API_KEY
+                                    },
+                                    onAboutDroidMasterClick = {
+                                        currentScreen = DrawerScreens.ABOUT_DROIDMASTER
+                                    },
+                                    onAboutUsClick = {
+                                        currentScreen = DrawerScreens.ABOUT_US
+                                    }
                                 )
                             }
 
@@ -239,9 +258,21 @@ fun DrawerView(
                                 )
                             }
 
-                            DrawerScreens.ABOUT_DROIDMASTER -> Unit
+                            DrawerScreens.ABOUT_DROIDMASTER -> {
+                                AboutDroidMasterView(
+                                    onBack = {
+                                        currentScreen = DrawerScreens.SETTINGS
+                                    },
+                                )
+                            }
 
-                            DrawerScreens.ABOUT_US -> Unit
+                            DrawerScreens.ABOUT_US -> {
+                                AboutUsView(
+                                    onBack = {
+                                        currentScreen = DrawerScreens.SETTINGS
+                                    }
+                                )
+                            }
 
                         }
                     }
