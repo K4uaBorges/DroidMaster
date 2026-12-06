@@ -6,14 +6,13 @@ import androidx.core.content.FileProvider
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import controller.shared.createMarkdownShareIntent
-import controller.shared.createTemporaryMarkdownFile
+import utis.shared.createMarkdownShareIntent
+import utis.shared.createTemporaryMarkdownFile
 import kotlinx.coroutines.runBlocking
 import model.Author
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import storage.repository.RoomConversationRepository
 import java.io.File
 import DroidMaster.apps.R
 import org.xmlpull.v1.XmlPullParser

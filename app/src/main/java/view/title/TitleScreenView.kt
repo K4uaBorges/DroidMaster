@@ -13,36 +13,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import controller.ChatController
+import presentation.viewmodel.ChatViewModel
 import view.theme.LocalDroidMasterTheme
 
+/** Title screen UI connected to its lifecycle-scoped ViewModel. */
 @Composable
 fun TitleScreenView(
-    controller: ChatController,
+    viewModel: ChatViewModel,
     onMenuClick: () -> Unit,
     onStartChatClick: () -> Unit,
-    onTemporaryChatClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
+    val state = viewModel.screenState
+    val isTemporaryChat = viewModel.isTemporaryChat
     val theme = LocalDroidMasterTheme.current
-
-    val state = controller.screenState
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = theme.colors.backgroundColor
     ) { innerPadding ->
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Box(Modifier.fillMaxSize().padding(innerPadding)) {
             TitleTopFloatingActionsView(
                 onMenuClick = onMenuClick,
-                onTemporaryChatClick = onTemporaryChatClick,
-                controller = controller,
+                onTemporaryChatClick = viewModel::toggleTemporaryMode,
+                isTemporaryChat = isTemporaryChat,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
 
@@ -51,26 +45,17 @@ fun TitleScreenView(
                     .align(Alignment.Center)
                     .offset(y = (-50).dp)
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = 16.dp
-                    ),
+                    .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 MiddleTextAndImageView()
-
-                Spacer(
-                    modifier = Modifier.height(40.dp)
-                )
-
+                Spacer(Modifier.height(40.dp))
                 TitleInputView(
                     value = state.messageText,
-                    onValueChange = {
-                        controller.changeMessageText(it)
-                    },
+                    onValueChange = viewModel::changeMessageText,
                     onSend = {
                         if (state.messageText.isNotBlank() && !state.isSending) {
-                            controller.sendMessage()
+                            viewModel.sendMessage()
                             onStartChatClick()
                         }
                     },
@@ -78,19 +63,12 @@ fun TitleScreenView(
                     placeholder = "Perguntar ao DroidMaster...",
                     enabled = !state.isSending
                 )
-
-                Spacer(
-                    modifier = Modifier.height(30.dp)
-                )
-
+                Spacer(Modifier.height(30.dp))
                 SuggestedTopicsView(
                     onSuggestedTopicClick = { prompt ->
-                        if (!controller.screenState.isSending) {
-                            controller.changeMessageText(prompt)
-
-                            if (controller.sendMessage() != null) {
-                                onStartChatClick()
-                            }
+                        if (!state.isSending) {
+                            viewModel.changeMessageText(prompt)
+                            if (viewModel.sendMessage() != null) onStartChatClick()
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -98,9 +76,7 @@ fun TitleScreenView(
             }
 
             TitleFooterView(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 8.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
             )
         }
     }

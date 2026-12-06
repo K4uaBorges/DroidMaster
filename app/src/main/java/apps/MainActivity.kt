@@ -4,13 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.ViewModelProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
-import kotlinx.coroutines.launch
+import presentation.viewmodel.ChatViewModel
+import presentation.viewmodel.ConversationViewModel
+import presentation.viewmodel.AppearanceSettingsViewModel
+import presentation.viewmodel.ApiKeySettingsViewModel
 import view.app.DroidMasterAppView
 import view.theme.DroidMasterThemeProvider
 import view.theme.LocalDroidMasterTheme
@@ -24,10 +27,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val factory = DroidMasterViewModelFactory(droidMasterApplication)
+        val conversationViewModel = ViewModelProvider(this, factory)
+            .get(ConversationViewModel::class.java)
+        val chatViewModel = ViewModelProvider(
+            this,
+            DroidMasterViewModelFactory(droidMasterApplication, conversationViewModel)
+        ).get(ChatViewModel::class.java)
+        val appearanceViewModel = ViewModelProvider(this, factory)
+            .get(AppearanceSettingsViewModel::class.java)
+        val apiKeySettingsViewModel = ViewModelProvider(this, factory)
+            .get(ApiKeySettingsViewModel::class.java)
         setContent {
 
-            val theme by droidMasterApplication.appearanceSettingsStore.theme.collectAsState(
-                initial = LocalDroidMasterTheme.current
+            val theme by appearanceViewModel.uiState.collectAsStateWithLifecycle(
+                initialValue = LocalDroidMasterTheme.current
             )
                 // Transforma Flow<DroidMasterTheme> em State<DroidMasterTheme>, assim sempre que o Flow emitir um tema diferente,
                 //  os componentes Compose que dependem desse estado poderão ser recompostos.
@@ -46,33 +60,15 @@ class MainActivity : ComponentActivity() {
                 controller.isAppearanceLightNavigationBars = isLightBackground
             }
 
-            val scope = rememberCoroutineScope()
-
             DroidMasterThemeProvider(theme) {
                 DroidMasterAppView(
-                    chatController = droidMasterApplication.chatController,
-                    conversationController = droidMasterApplication.conversationController,
-                    sharedController = droidMasterApplication.sharedController,
-                    keyStore = droidMasterApplication.geminiKeyStore,
-                    onPaletteChange = { paletteId ->
-                        scope.launch {
-                            droidMasterApplication.appearanceSettingsStore.setPalette(paletteId)
-                        }
-                    },
-                    onAnimationsEnabledChange = { enabled ->
-                        scope.launch {
-                            droidMasterApplication
-                                .appearanceSettingsStore
-                                .setAnimationsEnabled(enabled)
-                        }
-                    },
-                    onAnimationsDurationChange = { duration ->
-                        scope.launch {
-                            droidMasterApplication
-                                .appearanceSettingsStore
-                                .setAnimationDuration(duration)
-                        }
-                    }
+                    chatViewModel = chatViewModel,
+                    conversationViewModel = conversationViewModel,
+                    apiKeySettingsViewModel = apiKeySettingsViewModel,
+                    sharedConversation = droidMasterApplication.sharedConversation,
+                    onPaletteChange = appearanceViewModel::setPalette,
+                    onAnimationsEnabledChange = appearanceViewModel::setAnimationsEnabled,
+                    onAnimationsDurationChange = appearanceViewModel::setAnimationDuration
                 )
             }
         }

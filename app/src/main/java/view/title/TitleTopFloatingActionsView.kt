@@ -20,20 +20,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import controller.ChatController
 import view.theme.LocalDroidMasterTheme
 
 @Composable
 fun TitleTopFloatingActionsView(
     onMenuClick: () -> Unit,
     onTemporaryChatClick: () -> Unit,
-    controller: ChatController,
+    isTemporaryChat: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val theme = LocalDroidMasterTheme.current
-
     val animatedButtonColor by animateColorAsState(
-        targetValue = if (controller.isTemporaryChat)
+        targetValue = if (isTemporaryChat)
             theme.colors.buttonColor
         else
             theme.colors.disabledButtonColor,
@@ -47,7 +45,7 @@ fun TitleTopFloatingActionsView(
     )
 
     val animatedIconColor by animateColorAsState(
-        targetValue = if (controller.isTemporaryChat)
+        targetValue = if (isTemporaryChat)
             theme.colors.iconColor
         else
             theme.colors.disabledIconColor,
@@ -103,12 +101,12 @@ fun TitleTopFloatingActionsView(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (controller.isTemporaryChat) {
+                    imageVector = if (isTemporaryChat) {
                         Icons.Default.WatchLater
                     } else {
                         Icons.Default.Schedule
                     },
-                    contentDescription = if (controller.isTemporaryChat){
+                    contentDescription = if (isTemporaryChat){
                         "Conversa temporária ativada"
                     } else {
                         "Ativar conversa temporária"

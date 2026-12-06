@@ -1,16 +1,16 @@
-﻿package controller
+package domain.usecase
 
 import android.content.Context
 import android.net.Uri
-import controller.shared.createTemporaryMarkdownFile
-import controller.shared.saveConversationToUri
-import controller.shared.shareMarkdownFile
+import utis.shared.createTemporaryMarkdownFile
+import utis.shared.saveConversationToUri
+import utis.shared.shareMarkdownFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import storage.repository.ConversationRepository
 import kotlin.uuid.Uuid
 
-class SharedController(private val repository: ConversationRepository) {
+class ShareConversationUseCase(private val repository: ConversationRepository) {
     suspend fun shareWithPeople(context: Context, conversationId: Uuid) {
         val file = withContext(Dispatchers.IO) {
             createTemporaryMarkdownFile(context, conversationId, repository)

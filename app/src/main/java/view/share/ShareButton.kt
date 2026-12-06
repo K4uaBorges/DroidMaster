@@ -11,7 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import android.widget.Toast
-import controller.SharedController
+import domain.usecase.ShareConversationUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import model.Shared
@@ -22,7 +22,7 @@ import kotlin.uuid.Uuid
 fun SharedButton(
     conversationId: Uuid,
     destination: Shared,
-    controller: SharedController,
+    controller: ShareConversationUseCase,
     modifier: Modifier = Modifier
 ) {
 

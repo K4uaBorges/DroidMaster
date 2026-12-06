@@ -1,9 +1,11 @@
-﻿package controller
+package presentation.viewmodel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -18,10 +20,10 @@ data class ConversationViewState(
     val error: String? = null
 )
 
-class ConversationController(
+class ConversationViewModel(
     private val repository: ConversationRepository,
-    scope: CoroutineScope
-) {
+    private val scope: CoroutineScope
+): ViewModel() {
     var screenState by mutableStateOf(ConversationViewState())
         private set
 
@@ -29,6 +31,11 @@ class ConversationController(
     val currentConversationId = selectedConversation.asStateFlow()
     var selectionVersion: Long = 0
         private set
+
+    override fun onCleared() {
+        scope.cancel()
+        super.onCleared()
+    }
 
     init {
         scope.launch {

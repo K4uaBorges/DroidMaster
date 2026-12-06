@@ -1,9 +1,9 @@
-﻿package controller.shared
+﻿package utis.shared
 
 import android.content.Context
-import controller.utis.conversationToMarkdown
 import storage.repository.ConversationRepository
 import java.io.File
+import java.io.IOException
 import kotlin.uuid.Uuid
 
 suspend fun createTemporaryMarkdownFile(
@@ -14,7 +14,7 @@ suspend fun createTemporaryMarkdownFile(
 
     val directory = File(context.cacheDir, "shared_conversations")
     if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
-        throw java.io.IOException("Não foi possível criar a pasta de partilha.")
+        throw IOException("Não foi possível criar a pasta de partilha.")
     }
     val file = File.createTempFile("conversation_${conversationId}_", ".md", directory)
 

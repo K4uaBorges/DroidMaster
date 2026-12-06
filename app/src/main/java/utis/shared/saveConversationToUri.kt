@@ -1,9 +1,9 @@
-﻿package controller.shared
+﻿package utis.shared
 
 import android.content.Context
 import android.net.Uri
-import controller.utis.conversationToMarkdown
 import storage.repository.ConversationRepository
+import java.io.IOException
 import kotlin.uuid.Uuid
 
 suspend fun saveConversationToUri(
@@ -14,7 +14,7 @@ suspend fun saveConversationToUri(
 ) {
 
     val output = context.contentResolver.openOutputStream(uri)
-        ?: throw java.io.IOException("Não foi possível abrir o ficheiro de destino.")
+        ?: throw IOException("Não foi possível abrir o ficheiro de destino.")
     output.bufferedWriter().use { writer ->
         conversationToMarkdown(
             conversationId = conversationId,

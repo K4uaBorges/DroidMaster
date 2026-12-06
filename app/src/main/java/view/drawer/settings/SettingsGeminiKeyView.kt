@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,63 +53,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import storage.GeminiKeyStore
+import presentation.viewmodel.ApiKeySettingsViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import view.theme.LocalDroidMasterTheme
 
 @Composable
 fun SettingsGeminiKeyView(
-    keyStore: GeminiKeyStore,
+    apiKeySettingsViewModel: ApiKeySettingsViewModel,
     onBack: () -> Unit
 ) {
 
     val theme = LocalDroidMasterTheme.current
 
     val keyState = remember { TextFieldState() }
+    var recoveryPhrase by remember { mutableStateOf("") }
     var showKey by remember { mutableStateOf(false) }
-    var hasKey by remember { mutableStateOf<Boolean?>(null) }
-    var isBusy by remember { mutableStateOf(true) }
-    var confirmRemoval by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(keyStore) {
-        try {
-            hasKey = !keyStore.read().isNullOrBlank()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            message = "Não foi possível consultar a chave guardada."
-        } finally {
-            isBusy = false
-        }
+    val settingsState by apiKeySettingsViewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(apiKeySettingsViewModel) { apiKeySettingsViewModel.refreshSession() }
+    LaunchedEffect(settingsState.hasSession) {
+        if (!settingsState.hasSession) recoveryPhrase = ""
     }
+    val hasKey = settingsState.hasKey
+    val isBusy = settingsState.isBusy
+    var confirmRemoval by remember { mutableStateOf(false) }
+    val message = settingsState.message
 
     fun saveKey(value: String) {
-        isBusy = true
-        message = null
-
-        scope.launch {
-            try {
-                keyStore.save(value)
-                hasKey = value.isNotBlank()
-                keyState.clearText()
-                showKey = false
-                message = if (value.isBlank()) {
-                    "Chave removida."
-                } else {
-                    "Chave guardada."
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                message = "Não foi possível alterar a chave. Tenta novamente."
-            } finally {
-                isBusy = false
-            }
-        }
+        if (value.isBlank()) apiKeySettingsViewModel.remove()
+        else apiKeySettingsViewModel.save(
+            value,
+            if (settingsState.hasSession) recoveryPhrase else ""
+        )
+        keyState.clearText()
+        recoveryPhrase = ""
+        showKey = false
     }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -227,9 +206,43 @@ fun SettingsGeminiKeyView(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    if (settingsState.hasSession) {
+                        OutlinedTextField(
+                            value = recoveryPhrase,
+                            onValueChange = { recoveryPhrase = it },
+                            label = { Text("Frase de recuperação (mínimo 12 caracteres)") },
+                            enabled = !isBusy,
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = theme.colors.textColor,
+                                unfocusedTextColor = theme.colors.textColor,
+                                focusedBorderColor = theme.colors.tertiaryColor,
+                                unfocusedBorderColor = theme.colors.tertiaryColor,
+                                focusedLabelColor = theme.colors.tertiaryColor,
+                                unfocusedLabelColor = theme.colors.textColor,
+                                cursorColor = theme.colors.tertiaryColor
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    if (settingsState.hasSession && hasKey == true) {
+                        OutlinedButton(
+                            onClick = { apiKeySettingsViewModel.unlock(recoveryPhrase) },
+                            enabled = recoveryPhrase.length >= 12 && !isBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                            border = BorderStroke(1.dp, theme.colors.tertiaryColor)
+                        ) {
+                            Text("Desbloquear chave guardada")
+                        }
+                    }
+
                     Button(
                         onClick = { saveKey(keyState.text.toString().trim()) },
-                        enabled = keyState.text.isNotBlank() && !isBusy,
+                        enabled = keyState.text.isNotBlank() &&
+                            (!settingsState.hasSession || recoveryPhrase.length >= 12) &&
+                            !isBusy,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = theme.colors.tertiaryColor,

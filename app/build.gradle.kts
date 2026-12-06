@@ -53,11 +53,10 @@ android {
     }
 }
 dependencies {
-    implementation("com.swmansion.enriched.markdown:compose:0.3.0")
+    implementation(libs.compose)
     implementation("com.swmansion.enriched.markdown:math:0.3.0")
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.foundation.layout)
-
     implementation(libs.androidx.datastore.preferences)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -67,6 +66,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.firebase.perf)
@@ -91,10 +91,7 @@ dependencies {
     debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    implementation(libs.log4j.slf4j2.impl)
-    implementation(libs.mongodb.driver.kotlin.sync)
     implementation(libs.okio)
-    implementation(libs.mongodb.driver.kotlin.coroutine)
 }
 
 ksp {

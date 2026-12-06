@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import controller.SharedController
+import domain.usecase.ShareConversationUseCase
 import model.Shared
 import view.share.SharedButton
 import view.theme.LocalDroidMasterTheme
@@ -25,7 +25,7 @@ import kotlin.uuid.Uuid
 fun ChatTopFloatingActionsView(
     onMenuClick: () -> Unit,
     conversationId: Uuid?,
-    sharedController: SharedController,
+    sharedController: ShareConversationUseCase,
     modifier: Modifier = Modifier
 ) {
 

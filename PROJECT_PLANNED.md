@@ -911,7 +911,7 @@ Nesta Secção são colocada adendas e ideas que tivemos conforme avançamos com
 
 O plano inicial previa MVC. A arquitetura escolhida passa a ser **Model–View–ViewModel**, conforme a atualização da secção 11. A mudança foi decidida porque o Jetpack Compose foi concebido em torno de uma interface declarativa e de estado observável, integrando-se com ViewModels e fluxo unidirecional de dados. Isso adequa-se à gestão dos estados de conversa, carregamento e erro previstos para a aplicação. O Compose também suporta outras abordagens arquiteturais, pelo que MVVM é uma decisão do projeto, não uma imposição da framework.
 
-As referências anteriores a MVC e controllers mantêm-se para preservar o histórico do planeamento. A migração da implementação existente deverá ser realizada e validada numa etapa própria.
+As referências anteriores a MVC e controllers mantêm-se para preservar o histórico do planeamento. A app Android usa ViewModels e StateFlow para chat, conversas, aparência e operações das definições da API key; as operações de partilha estão num use case. O backend Ktor está separado num módulo próprio e mantém MVC. A estrutura atual está descrita em `ARCHITECTURE.md`.
 
 - Botão de Partilha, para uma outra ia ou até mesmo para uma pessoa
 

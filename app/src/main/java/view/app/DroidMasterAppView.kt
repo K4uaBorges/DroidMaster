@@ -11,11 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import controller.ChatController
-import controller.ConversationController
-import controller.SharedController
-import storage.GeminiKeyStore
+import domain.usecase.ShareConversationUseCase
+import presentation.viewmodel.ChatViewModel
+import presentation.viewmodel.ConversationViewModel
 import view.about.AboutMeScreen
 import view.activeChat.ActiveChatScreenView
 import view.drawer.DrawerView
@@ -25,10 +23,10 @@ import view.title.TitleScreenView
 
 @Composable
 fun DroidMasterAppView(
-    chatController: ChatController,
-    conversationController: ConversationController,
-    sharedController: SharedController,
-    keyStore: GeminiKeyStore,
+    chatViewModel: ChatViewModel,
+    conversationViewModel: ConversationViewModel,
+    sharedConversation: ShareConversationUseCase,
+    apiKeySettingsViewModel: presentation.viewmodel.ApiKeySettingsViewModel,
     onPaletteChange: (String) -> Unit,
     onAnimationsEnabledChange: (Boolean) -> Unit,
     onAnimationsDurationChange: (Int) -> Unit
@@ -65,24 +63,21 @@ fun DroidMasterAppView(
 
                 Screen.TITLE -> {
                     TitleScreenView(
-                        controller = chatController,
+                        viewModel = chatViewModel,
                         onMenuClick = {
                             isMenuOpen = true
                         },
                         onStartChatClick = {
                             currentScreen = Screen.ACTIVE_CHAT
-                        },
-                        onTemporaryChatClick = {
-                            chatController.toggleTemporaryMode()
                         }
                     )
                 }
 
                 Screen.ACTIVE_CHAT -> {
                     ActiveChatScreenView(
-                        controller = chatController,
-                        conversationId = conversationController.screenState.currentConversationId,
-                        sharedController = sharedController,
+                        viewModel = chatViewModel,
+                        conversationId = conversationViewModel.screenState.currentConversationId,
+                        sharedController = sharedConversation,
                         onHistoryClick = {
                             isMenuOpen = true
                         },
@@ -94,7 +89,7 @@ fun DroidMasterAppView(
                 }
 
                 Screen.SETTINGS -> {
-                    SettingsScreen(keyStore) {
+                    SettingsScreen(apiKeySettingsViewModel) {
                         currentScreen = previousScreen
                     }
                 }
@@ -113,23 +108,23 @@ fun DroidMasterAppView(
                 onClose = {
                     isMenuOpen = false
                 },
-                conversations = conversationController.screenState.conversations,
+                conversations = conversationViewModel.screenState.conversations,
                 onConversationClick = { conversationId ->
-                    chatController.openConversation(conversationId)
+                    chatViewModel.openConversation(conversationId)
                     currentScreen = Screen.ACTIVE_CHAT
                     isMenuOpen = false
                 },
                 onNewChatClick = {
                     currentScreen = Screen.TITLE
                     isMenuOpen = false
-                    chatController.newConversation()
+                    chatViewModel.newConversation()
                 },
                 onTitleScreenClick = {
                     currentScreen = Screen.TITLE
                     isMenuOpen = false
-                    chatController.newConversation()
+                    chatViewModel.newConversation()
                 },
-                keyStore = keyStore,
+                apiKeySettingsViewModel = apiKeySettingsViewModel,
                 onAboutMeClick = {
                     previousScreen = currentScreen
                     currentScreen = Screen.ABOUT

@@ -1,4 +1,9 @@
-﻿# DroidMentor
+# DroidMentor
+
+## Arquitetura atual
+
+A app Android está a migrar para MVVM; o backend Ktor usa MVC. A implementação e o estado da migração estão descritos em [ARCHITECTURE.md](ARCHITECTURE.md).
+
 
 ## Group Members
 ### Turma - 53D
@@ -128,9 +133,9 @@ Os testes reais da IA estão excluídos deste comando.
 - Exportação de um instantâneo consistente se forem permitidas eliminações durante a paginação.
 - Estado de navegação/rascunho após morte do processo: o histórico é persistente, mas o ecrã ativo e o rascunho ainda não são restaurados.
 
-## MVC ou MVVM neste projeto?
+## Nota histórica: comparação anterior entre MVC e MVVM
 
-### Decisão para esta etapa
+### Texto histórico anterior à migração atual
 
 **Manter MVC nesta implementação**, porque o plano atual define esse padrão e já
 existem controllers e Views construídos em torno dele. Os problemas de persistência

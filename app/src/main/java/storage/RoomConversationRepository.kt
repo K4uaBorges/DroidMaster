@@ -1,13 +1,13 @@
-package storage.repository
+package storage
 
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.map
 import model.Author
 import model.Conversation
 import model.Message
-import storage.AppDatabase
 import storage.entity.ConversationEntity
 import storage.entity.MessageEntity
+import storage.repository.ConversationRepository
 import kotlin.uuid.Uuid
 
 class RoomConversationRepository(private val database: AppDatabase) : ConversationRepository {

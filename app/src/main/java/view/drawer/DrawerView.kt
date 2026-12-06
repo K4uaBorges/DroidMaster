@@ -30,7 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import model.Conversation
-import storage.GeminiKeyStore
+import presentation.viewmodel.ApiKeySettingsViewModel
 import view.drawer.menu.MenuView
 import view.drawer.settings.AboutDroidMasterView
 import view.drawer.settings.AboutUsView
@@ -49,7 +49,7 @@ fun DrawerView(
     conversations: List<Conversation>,
     onConversationClick: (Uuid) -> Unit,
     onNewChatClick: () -> Unit,
-    keyStore: GeminiKeyStore,
+    apiKeySettingsViewModel: ApiKeySettingsViewModel,
     onAboutMeClick: () -> Unit,
     onPaletteChange: (String) -> Unit,
     onAnimationsEnabledChange: (Boolean) -> Unit,
@@ -220,7 +220,7 @@ fun DrawerView(
 
                             DrawerScreens.GEMINI_API_KEY-> {
                                 SettingsGeminiKeyView(
-                                    keyStore = keyStore,
+                                    apiKeySettingsViewModel = apiKeySettingsViewModel,
                                     onBack = {
                                         currentScreen = DrawerScreens.SETTINGS
                                     }

@@ -1,55 +1,76 @@
 package storage
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
+import model.user.ApiKey
 
 private val Context.geminiSettings by preferencesDataStore(name = "gemini_settings")
 
-/** Stores only ciphertext in DataStore; the encryption key stays in Android Keystore. */
+/** Stores API-key ciphertext in app preferences and keeps a recovery phrase only in memory. */
 class GeminiKeyStore(private val context: Context) {
     private val encryptedKey = stringPreferencesKey("encrypted_api_key")
-    private val alias = "droidmaster_gemini_key"
 
-    private fun key(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(alias, null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-            init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
-            generateKey()
-        }
-    }
+    @Volatile
+    private var cachedApiKey: String? = null
 
-    suspend fun save(value: String) {
+    @Volatile
+    private var cachedRecoveryPhrase: String? = null
+
+    suspend fun save(value: String, recoveryPhrase: String = "") {
         val trimmed = value.trim()
         if (trimmed.isEmpty()) {
             context.geminiSettings.edit { it.remove(encryptedKey) }
+            cachedApiKey = null
+            cachedRecoveryPhrase = null
             return
         }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        val encoded = Base64.encodeToString(cipher.iv + cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
-        context.geminiSettings.edit { it[encryptedKey] = encoded }
+
+        val encrypted = if (recoveryPhrase.isBlank()) {
+            DeviceKeyCipher.encrypt(trimmed)
+        } else {
+            ApiKey(trimmed).encrypt(recoveryPhrase)
+        }
+        context.geminiSettings.edit { it[encryptedKey] = encrypted }
+        cachedRecoveryPhrase = recoveryPhrase.takeIf(String::isNotBlank)
+        cachedApiKey = trimmed
     }
 
+    suspend fun unlock(recoveryPhrase: String) {
+        require(recoveryPhrase.length >= MIN_RECOVERY_PHRASE_LENGTH) {
+            "A frase de recuperação deve ter pelo menos $MIN_RECOVERY_PHRASE_LENGTH caracteres."
+        }
+        val encrypted = context.geminiSettings.data.first()[encryptedKey]
+            ?: error("Não existe uma chave Gemini guardada.")
+        if (encrypted.startsWith(DeviceKeyCipher.PREFIX)) {
+            val plainText = DeviceKeyCipher.decrypt(encrypted)
+            context.geminiSettings.edit {
+                it[encryptedKey] = ApiKey(plainText).encrypt(recoveryPhrase)
+            }
+            cachedRecoveryPhrase = recoveryPhrase
+            cachedApiKey = plainText
+        } else {
+            cachedApiKey = ApiKey("").decrypt(encrypted, recoveryPhrase).value
+            cachedRecoveryPhrase = recoveryPhrase
+        }
+    }
+
+    /** Returns the in-memory key or decrypts the saved ciphertext when its key is available. */
     suspend fun read(): String? {
-        val encoded = context.geminiSettings.data.first()[encryptedKey] ?: return null
-        val bytes = Base64.decode(encoded, Base64.NO_WRAP)
-        require(bytes.size > 12) { "Chave guardada inválida." }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-        return cipher.doFinal(bytes.copyOfRange(12, bytes.size)).toString(Charsets.UTF_8)
+        cachedApiKey?.let { return it }
+        val encrypted = context.geminiSettings.data.first()[encryptedKey] ?: return null
+        if (encrypted.startsWith(DeviceKeyCipher.PREFIX)) {
+            return DeviceKeyCipher.decrypt(encrypted).also { cachedApiKey = it }
+        }
+        val phrase = cachedRecoveryPhrase ?: return null
+        return ApiKey("").decrypt(encrypted, phrase).value.also { cachedApiKey = it }
+    }
+
+    suspend fun hasKey(): Boolean = context.geminiSettings.data.first()[encryptedKey] != null
+
+    private companion object {
+        const val MIN_RECOVERY_PHRASE_LENGTH = 12
     }
 }

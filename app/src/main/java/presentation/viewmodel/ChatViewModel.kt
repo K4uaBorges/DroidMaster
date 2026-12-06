@@ -1,10 +1,10 @@
-﻿package controller
+package presentation.viewmodel
 
 import android.util.Log
-import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
 import api.ConversationTitleGenerator
 import api.interfaces.ChatAssistant
 import errors.GeminiEmptyResponseException
@@ -13,6 +13,7 @@ import errors.MissingApiKeyException
 import errors.OfflineException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -26,13 +27,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import model.Message
 import model.Author
-import org.apache.logging.log4j.message.StringFormattedMessage
 import storage.repository.ConversationRepository
-import view.theme.LocalDroidMasterTheme
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
-data class ChatViewState(                           // O PROFESSOR UTILIZOU sealed interface com estados distintos. Por quê?
+data class ChatViewState(                           //O PROFESSOR UTILIZOU sealed interface com estados distintos. Por quê?
     val messageText: String = "",
     val messages: List<Message> = emptyList(),
     val isSending: Boolean = false,
@@ -42,13 +41,13 @@ data class ChatViewState(                           // O PROFESSOR UTILIZOU seal
     val interruptedMessage: Message? = null,
 )
 
-class ChatController(
-    private val conversationController: ConversationController,
+class ChatViewModel(
+    private val conversationController: ConversationViewModel,
     private val repository: ConversationRepository,
     private val scope: CoroutineScope,
     private val assistant: ChatAssistant? = null,
     private val titleGenerator: ConversationTitleGenerator? = null
-) {
+): ViewModel() {
     var screenState by mutableStateOf(ChatViewState())
         private set
 
@@ -60,6 +59,11 @@ class ChatController(
 
     private var generationJob: Job? = null
     private var partialTextOnCancel : String? = null
+
+    override fun onCleared() {
+        scope.cancel()
+        super.onCleared()
+    }
 
     init {
         scope.launch {
@@ -124,19 +128,19 @@ class ChatController(
             provider.generateStream(history).collect { fragment ->
 
                 var offset = 0
-                    // Posição até à qual já processámos o fragmento.
+                // Posição até à qual já processámos o fragmento.
 
                 while (offset < fragment.length) {
 
                     currentCoroutineContext().ensureActive()
 
                     var end =  minOf(offset + 8, fragment.length)
-                        // Número de caracteres que vamos disponibilizar de cada vez.
+                    // Número de caracteres que vamos disponibilizar de cada vez.
 
                     if (
                         end < fragment.length &&
                         fragment[end - 1].isHighSurrogate()
-                            // isHighSurrogate() evita dividir determinados caracteres Unicode, como emojis.
+                    // isHighSurrogate() evita dividir determinados caracteres Unicode, como emojis.
                     ) {
                         end++
                     }
@@ -230,7 +234,7 @@ class ChatController(
 
             try {
                 savedId = repository.appendUserMessage(conversationId, text)
-                    // A completed save must not take the user back to a chat they have left.
+                // A completed save must not take the user back to a chat they have left.
 
                 if (conversationId == null) {
                     generateConversationTitle(savedId, text)
@@ -252,7 +256,7 @@ class ChatController(
                         conversationId = savedId,
                         isVisible = {
                             !isTemporaryChat &&
-                            conversationController.currentConversationId.value == savedId
+                                    conversationController.currentConversationId.value == savedId
                         },
                         saveResponse = { message ->
                             repository.appendMessage(
@@ -282,7 +286,7 @@ class ChatController(
                     screenState = screenState.copy(
                         messageText = if (savedId == null)
                             screenState.messageText.ifBlank { text }
-                                else screenState.messageText,
+                        else screenState.messageText,
 
                         error = if (savedId == null)
                             "Não foi possível guardar a mensagem. Tenta novamente."
@@ -511,7 +515,7 @@ class ChatController(
         )
 
         val history = screenState.messages + userMessage
-            // Cria uma lista contendo as mensagens anteriores e a nova pergunta.
+        // Cria uma lista contendo as mensagens anteriores e a nova pergunta.
 
         screenState = screenState.copy(
             messageText = "",
@@ -526,7 +530,7 @@ class ChatController(
                     conversationId = conversationId,
                     isVisible = {
                         isTemporaryChat &&
-                        temporaryVersion == version
+                                temporaryVersion == version
                     },
                     saveResponse = { message ->
                         if (

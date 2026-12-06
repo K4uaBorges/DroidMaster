@@ -3,8 +3,8 @@ package storage
 import android.app.Application
 import androidx.room.Room
 import androidx.room.withTransaction
-import controller.shared.createTemporaryMarkdownFile
-import controller.utis.conversationToMarkdown
+import utis.shared.createTemporaryMarkdownFile
+import utis.shared.conversationToMarkdown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -22,7 +22,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import storage.entity.MessageEntity
-import storage.repository.RoomConversationRepository
 import java.io.StringWriter
 import java.io.File
 import java.util.UUID
