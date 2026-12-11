@@ -51,8 +51,14 @@ android {
             excludes += "META-INF/INDEX.LIST"
         }
     }
+    sourceSets {
+        getByName("androidTest").assets.directories.add(
+            "$projectDir/schemas"
+        )
+    }
 }
 dependencies {
+    androidTestImplementation(libs.androidx.room.testing)
     implementation(libs.compose)
     implementation("com.swmansion.enriched.markdown:math:0.3.0")
     implementation(libs.androidx.compose.animation)

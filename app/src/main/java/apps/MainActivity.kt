@@ -28,16 +28,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val factory = DroidMasterViewModelFactory(droidMasterApplication)
+
         val conversationViewModel = ViewModelProvider(this, factory)
             .get(ConversationViewModel::class.java)
+
         val chatViewModel = ViewModelProvider(
             this,
             DroidMasterViewModelFactory(droidMasterApplication, conversationViewModel)
         ).get(ChatViewModel::class.java)
+            // Precisamos de obter primeiro o responsável pelas conversas para depois construir o responsável pelas mensagens.
+
         val appearanceViewModel = ViewModelProvider(this, factory)
             .get(AppearanceSettingsViewModel::class.java)
+
         val apiKeySettingsViewModel = ViewModelProvider(this, factory)
             .get(ApiKeySettingsViewModel::class.java)
+
         setContent {
 
             val theme by appearanceViewModel.uiState.collectAsStateWithLifecycle(

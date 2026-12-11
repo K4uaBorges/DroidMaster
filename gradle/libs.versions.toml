@@ -33,6 +33,7 @@ firebasePerf = "23.0.1"
 foundationLayout = "1.13.0"
 
 [libraries]
+androidx-room-testing = { group = "androidx.room", name = "room-testing", version.ref = "roomCommon" }
 ktor-server-core = { module = "io.ktor:ktor-server-core-jvm", version.ref = "ktorServer" }
 ktor-server-netty = { module = "io.ktor:ktor-server-netty-jvm", version.ref = "ktorServer" }
 ktor-server-auth = { module = "io.ktor:ktor-server-auth-jvm", version.ref = "ktorServer" }

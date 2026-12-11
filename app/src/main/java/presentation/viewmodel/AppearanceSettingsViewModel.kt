@@ -15,7 +15,7 @@ class AppearanceSettingsViewModel(
 ) : ViewModel() {
     val uiState = store.theme.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.WhileSubscribed(5_000),        // Quando deixa de ter observadores, espera cinco segundos antes de parar essa recolha.
         initialValue = DroidMasterTheme(DroidMasterPalettes.main, DroidMasterAnimations())
     )
 

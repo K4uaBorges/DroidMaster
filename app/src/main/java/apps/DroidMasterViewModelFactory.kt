@@ -15,20 +15,25 @@ class DroidMasterViewModelFactory(
     private val application: DroidMasterApplication,
     private val conversationViewModel: ConversationViewModel? = null
 ) : ViewModelProvider.Factory {
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
+
         modelClass.isAssignableFrom(AppearanceSettingsViewModel::class.java) ->
             AppearanceSettingsViewModel(application.appearanceSettingsStore) as T
+
         modelClass.isAssignableFrom(ApiKeySettingsViewModel::class.java) ->
             ApiKeySettingsViewModel(
                 keyStore = application.geminiKeyStore,
                 authToken = application.authTokenRepository
             ) as T
+
         modelClass.isAssignableFrom(ConversationViewModel::class.java) ->
             ConversationViewModel(
                 repository = application.conversationRepository,
                 scope = createViewModelScope()
             ) as T
+
         modelClass.isAssignableFrom(ChatViewModel::class.java) -> {
             val conversations = requireNotNull(conversationViewModel) {
                 "ChatViewModel requires the activity's ConversationViewModel."
@@ -40,6 +45,7 @@ class DroidMasterViewModelFactory(
                 assistant = application.createChatAssistant(),
                 titleGenerator = application.conversationTitleGenerator
             ) as T
+
         }
         else -> error("Unknown ViewModel class: ${modelClass.name}")
     }

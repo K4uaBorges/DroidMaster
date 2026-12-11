@@ -35,16 +35,40 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): AppDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
+                instance ?: createDatabase(
+                    context,
                     "droidmaster.db"
-                )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
-                    .fallbackToDestructiveMigration()
-                    .build()
-                    .also { instance = it }
+                ).also { instance = it }
             }
+
+        internal fun createDatabase(                // Separei as funcionalidades de getInstance para podermos criar
+            context: Context,                       //  uma base de dados para testar as migrações entre versões do room.
+            databaseName: String
+        ): AppDatabase =
+            Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                databaseName
+            )
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4
+                )
+                .build()
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `auth_token` (
+                        `id` INTEGER NOT NULL,
+                        `token` TEXT NOT NULL,
+                        `expiresAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )""".trimIndent()
+                )
+            }
+        }
 
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
