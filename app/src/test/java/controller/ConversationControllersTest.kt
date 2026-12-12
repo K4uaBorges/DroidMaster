@@ -1,5 +1,6 @@
 package controller
 
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.CompletableDeferred
 import api.interfaces.ChatAssistant
 import errors.GeminiHttpException
@@ -628,6 +629,140 @@ class ConversationControllersTest {
 
         assertTrue(
             repository.getMessagesPage(id, 10, 0).isEmpty()
+        )
+    }
+
+    @Test
+    fun selectedConversationIsSavedInSession() = runTest {
+
+        val repository = FakeConversationRepository()
+        val session = SavedStateHandle()
+
+        val id = repository.appendUserMessage(
+            null,
+            "Conversa de teste"
+        )
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope,
+            session
+        )
+
+        runCurrent()
+
+        // seleciona uma conversa existente.
+        assertTrue(conversations.selectConversation(id))
+
+        // Verifica se o identificador ficou guardado.
+        assertEquals(
+            id.toString(),
+            session.get<String>(ConversationController.SESSION_KEY)
+        )
+    }
+
+    @Test
+    fun restoresSelectedConversationAndMessages() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        val id = repository.appendUserMessage(
+            null,
+            "Mensagem de teste"
+        )
+
+        // Simula o estado recebido após a recriação do processo.
+        val session = SavedStateHandle(
+            mapOf(
+                ConversationController.SESSION_KEY to id.toString()
+            )
+        )
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope,
+            session
+        )
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope
+        )
+
+        runCurrent()
+
+        // Verifica se a conversa foi recuperada.
+        assertEquals(
+            id,
+            conversations.currentConversationId.value
+        )
+
+        // Verifica se as mensagens foram carregadas pelo ChatViewModel.
+        assertEquals(
+            "Mensagem de teste",
+            chat.screenState.messages.single().text
+        )
+    }
+
+    @Test
+    fun newConversationClearsSavedSelection() = runTest {
+
+        val repository = FakeConversationRepository()
+        val session = SavedStateHandle()
+
+        val id = repository.appendUserMessage(
+            null,
+            "Conversa de teste"
+        )
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope,
+            session
+        )
+
+        runCurrent()
+
+        conversations.selectConversation(id)
+
+        // Inicia uma nova conversa.
+        conversations.newConversation()
+
+        assertNull(conversations.currentConversationId.value)
+
+        // Garante que a seleção antiga não será recuperada.
+        assertNull(
+            session.get<String>(ConversationController.SESSION_KEY)
+        )
+    }
+
+    @Test
+    fun doesNotRestoreMissingConversation() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        // Simula um identificador que já não existe na base de dados.
+        val session = SavedStateHandle(
+            mapOf(
+                ConversationController.SESSION_KEY to
+                        Uuid.random().toString()
+            )
+        )
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope,
+            session
+        )
+
+        runCurrent()
+
+        // A seleção inválida deve ser removida.
+        assertNull(conversations.currentConversationId.value)
+
+        assertNull(
+            session.get<String>(ConversationController.SESSION_KEY)
         )
     }
 }

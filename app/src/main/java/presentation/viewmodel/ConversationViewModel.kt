@@ -3,6 +3,7 @@ package presentation.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -22,12 +23,30 @@ data class ConversationViewState(
 
 class ConversationViewModel(
     private val repository: ConversationRepository,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val session: SavedStateHandle = SavedStateHandle()      // Ver porque que isto está assim.
 ): ViewModel() {
-    var screenState by mutableStateOf(ConversationViewState())
+
+    companion object {
+        const val SESSION_KEY = "selected_conversation_key"
+    }
+
+
+    private val restoredConversationId = session
+        .get<String>(SESSION_KEY)
+        ?.let { runCatching { Uuid.parse(it) }.getOrNull() }
+            // runCatching permite que a app não encerre inesperadamente caso o identificador seja inválido.
+            // Recupera o identificador da conversa anteriormente selecionada.
+            // Para quando é preciso uma nova reconstrução, tipo o rodar de lado.
+
+    var screenState by mutableStateOf(
+        ConversationViewState(
+            currentConversationId = restoredConversationId
+        )
+    )
         private set
 
-    private val selectedConversation = MutableStateFlow<Uuid?>(null)
+    private val selectedConversation = MutableStateFlow<Uuid?>(restoredConversationId)
     val currentConversationId = selectedConversation.asStateFlow()
     var selectionVersion: Long = 0
         private set
@@ -39,14 +58,19 @@ class ConversationViewModel(
 
     init {
         scope.launch {
+
             repository.conversations
                 .catch { screenState = screenState.copy(error = "Não foi possível carregar as conversas.") }
                 .collect { conversations ->
+
                     val previousConversations = screenState.conversations
                     screenState = screenState.copy(conversations = conversations, error = null)
                     val selectedId = selectedConversation.value
-                    if (selectedId != null && previousConversations.any { it.id == selectedId } &&
-                        conversations.none { it.id == selectedId }) {
+                    if (
+                        selectedId != null &&
+                        conversations.none { it.id == selectedId } &&
+                        ( selectionVersion == 0L || previousConversations.any { it.id == selectedId } )
+                    ) {
                         newConversation()
                     }
                 }
@@ -61,12 +85,14 @@ class ConversationViewModel(
 
     internal fun selectSavedConversation(conversationId: Uuid) {
         selectionVersion++
+        session[SESSION_KEY] = conversationId.toString()
         screenState = screenState.copy(currentConversationId = conversationId)
         selectedConversation.value = conversationId
     }
 
     fun newConversation() {
         selectionVersion++
+        session.remove<String>(SESSION_KEY)
         screenState = screenState.copy(currentConversationId = null)
         selectedConversation.value = null
     }

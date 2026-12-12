@@ -58,9 +58,13 @@ fun DrawerView(
 ) {
 
     val theme = LocalDroidMasterTheme.current
-    var isSearching by rememberSaveable(isOpen) { mutableStateOf(false) }
-    var query by rememberSaveable(isOpen) { mutableStateOf("") }
 
+    var isSearching by rememberSaveable(isOpen) {
+        mutableStateOf(false)
+    }
+    var query by rememberSaveable(isOpen) {
+        mutableStateOf("")
+    }
     var currentScreen by rememberSaveable(isOpen) {
         mutableStateOf(DrawerScreens.MENU)
     }

@@ -31,8 +31,9 @@ import storage.repository.ConversationRepository
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
-data class ChatViewState(                           //O PROFESSOR UTILIZOU sealed interface com estados distintos. Por quê?
-    val messageText: String = "",
+// O PROFESSOR UTILIZOU sealed interface com estados distintos. Por quê?
+data class ChatViewState(                           // Estas propriedades já pertencem a um ViewModel associado à Activity,
+    val messageText: String = "",                   //  portanto, ficam preservadas durante qualquer possível rotação.
     val messages: List<Message> = emptyList(),
     val isSending: Boolean = false,
     val error: String? = null,

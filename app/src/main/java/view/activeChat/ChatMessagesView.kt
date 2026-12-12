@@ -12,7 +12,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -36,12 +40,23 @@ fun ChatMessagesView(
 
     val listState = rememberLazyListState()
 
-    LaunchedEffect(
-        conversation.lastOrNull()?.conversationId,
-        conversation.lastOrNull()?.order
-    ) {
-        if(conversation.isNotEmpty()) {
+    val latestMessageKey = conversation.lastOrNull()
+        ?.let { "${it.conversationId}:${it.order}" }
+            // Identifica a última mensagem apresentada na conversa.
+
+    var lastScrolledMessage by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }       // Preserva a referência da última deslocação automática.
+
+
+    // Desloca a lista apenas quando existe uma nova mensagem.
+    LaunchedEffect(latestMessageKey) {
+        if(
+            latestMessageKey != null &&
+            latestMessageKey != lastScrolledMessage
+        ) {
             listState.animateScrollToItem(0)
+            lastScrolledMessage = latestMessageKey
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import domain.usecase.ShareConversationUseCase
@@ -34,15 +35,15 @@ fun DroidMasterAppView(
 
     val theme = LocalDroidMasterTheme.current
 
-    var currentScreen by remember {
+    var currentScreen by rememberSaveable {
         mutableStateOf(Screen.TITLE)
     }
 
-    var previousScreen by remember {
+    var previousScreen by rememberSaveable {
         mutableStateOf(Screen.TITLE)
     }
 
-    var isMenuOpen by remember {                // ISTO DEVIA ESTAR NO CONTROLLER
+    var isMenuOpen by rememberSaveable {                // O menu é visual, portanto não há crise em estar aqui.
         mutableStateOf(false)
     }
 

@@ -1,0 +1,41 @@
+package view
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import apps.MainActivity
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AppStateRestorationTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    // Verifica a preservação do menu e do estado da pesquisa.
+    @Test
+    fun drawerAndSearchSurviveActivityRecreation() {
+
+        composeRule
+            .onNodeWithContentDescription("Abrir Menu")
+            .performClick()
+
+        composeRule
+            .onNodeWithContentDescription("Pesquisar conversas")
+            .performClick()
+
+        // Simula a destruição e recriação da Activity.
+        composeRule.activityRule.scenario.recreate()
+
+        composeRule.waitForIdle()
+
+        // Confirma que o menu e a pesquisa continuam abertos.
+        composeRule
+            .onNodeWithContentDescription("Fechar pesquisa")
+            .assertIsDisplayed()
+    }
+}
