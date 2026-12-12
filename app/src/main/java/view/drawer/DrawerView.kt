@@ -1,5 +1,6 @@
 package view.drawer
 
+import android.R.attr.maxWidth
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -48,12 +49,15 @@ fun DrawerView(
     onTitleScreenClick: () -> Unit,
     conversations: List<Conversation>,
     onConversationClick: (Uuid) -> Unit,
+    onConversationDelete: (Uuid) -> Unit,
+    canDeleteConversation: Boolean,
+    historyError: String?,
     onNewChatClick: () -> Unit,
     apiKeySettingsViewModel: ApiKeySettingsViewModel,
-    onAboutMeClick: () -> Unit,
     onPaletteChange: (String) -> Unit,
     onAnimationsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationChange: (Int) -> Unit,
+    initialScreen: DrawerScreens = DrawerScreens.MENU,
     modifier: Modifier = Modifier
 ) {
 
@@ -65,8 +69,8 @@ fun DrawerView(
     var query by rememberSaveable(isOpen) {
         mutableStateOf("")
     }
-    var currentScreen by rememberSaveable(isOpen) {
-        mutableStateOf(DrawerScreens.MENU)
+    var currentScreen by rememberSaveable(isOpen, initialScreen) {
+        mutableStateOf(initialScreen)
     }
 
     fun closeSearch() {
@@ -99,15 +103,21 @@ fun DrawerView(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize()
     ) {
+
+        val drawerWidth = if (maxWidth >= 600.dp) {
+            minOf(maxWidth * 0.5f, 420.dp)
+        } else {
+            maxWidth * (7f / 8f)
+        }
 
         if (isOpen) {                                   // Para quando clickamos fora do menu, ele fechar.
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .fillMaxWidth(1f / 8f)
+                    .width(maxWidth - drawerWidth)
                     .fillMaxHeight()
                     .clickable(
                         interactionSource = null,       // Retiramos as animações do clickable.
@@ -122,7 +132,7 @@ fun DrawerView(
             visible = isOpen,
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .fillMaxWidth(7f / 8f)
+                .width(drawerWidth)
                 .fillMaxHeight(),
             enter = slideInHorizontally(
                 initialOffsetX = { -it },
@@ -215,7 +225,9 @@ fun DrawerView(
                                     onSettingsClick = {
                                         currentScreen = DrawerScreens.SETTINGS
                                     },
-                                    onAboutMeClick = onAboutMeClick,
+                                    onConversationDelete = onConversationDelete,
+                                    canDeleteConversation = canDeleteConversation,
+                                    historyError = historyError,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(12.dp)

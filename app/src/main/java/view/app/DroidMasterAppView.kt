@@ -15,12 +15,11 @@ import androidx.compose.ui.Modifier
 import domain.usecase.ShareConversationUseCase
 import presentation.viewmodel.ChatViewModel
 import presentation.viewmodel.ConversationViewModel
-import view.about.AboutMeScreen
 import view.activeChat.ActiveChatScreenView
 import view.drawer.DrawerView
-import view.settings.SettingsScreen
 import view.theme.LocalDroidMasterTheme
 import view.title.TitleScreenView
+import view.drawer.DrawerScreens
 
 @Composable
 fun DroidMasterAppView(
@@ -39,12 +38,13 @@ fun DroidMasterAppView(
         mutableStateOf(Screen.TITLE)
     }
 
-    var previousScreen by rememberSaveable {
-        mutableStateOf(Screen.TITLE)
-    }
-
     var isMenuOpen by rememberSaveable {                // O menu é visual, portanto não há crise em estar aqui.
         mutableStateOf(false)
+    }
+
+    // Define a página apresentada quando o menu é aberto.
+    var drawerStartScreen by rememberSaveable {
+        mutableStateOf(DrawerScreens.MENU)
     }
 
     Scaffold(
@@ -66,6 +66,7 @@ fun DroidMasterAppView(
                     TitleScreenView(
                         viewModel = chatViewModel,
                         onMenuClick = {
+                            drawerStartScreen = DrawerScreens.MENU
                             isMenuOpen = true
                         },
                         onStartChatClick = {
@@ -80,25 +81,12 @@ fun DroidMasterAppView(
                         conversationId = conversationViewModel.screenState.currentConversationId,
                         sharedController = sharedConversation,
                         onHistoryClick = {
+                            drawerStartScreen = DrawerScreens.MENU
                             isMenuOpen = true
                         },
                         onSettingsClick = {
-                            previousScreen = Screen.ACTIVE_CHAT
-                            currentScreen = Screen.SETTINGS
-                        }
-                    )
-                }
-
-                Screen.SETTINGS -> {
-                    SettingsScreen(apiKeySettingsViewModel) {
-                        currentScreen = previousScreen
-                    }
-                }
-
-                Screen.ABOUT -> {
-                    AboutMeScreen(
-                        onBackClick = {
-                            currentScreen = previousScreen
+                            drawerStartScreen = DrawerScreens.SETTINGS
+                            isMenuOpen = true
                         }
                     )
                 }
@@ -115,6 +103,14 @@ fun DroidMasterAppView(
                     currentScreen = Screen.ACTIVE_CHAT
                     isMenuOpen = false
                 },
+                onConversationDelete = { conversationId ->
+                    chatViewModel.deleteConversation(conversationId)
+                },
+                canDeleteConversation =
+                    !chatViewModel.screenState.isSending &&
+                    !chatViewModel.isDeletingConversation
+                ,
+                historyError = conversationViewModel.screenState.error,
                 onNewChatClick = {
                     currentScreen = Screen.TITLE
                     isMenuOpen = false
@@ -126,14 +122,10 @@ fun DroidMasterAppView(
                     chatViewModel.newConversation()
                 },
                 apiKeySettingsViewModel = apiKeySettingsViewModel,
-                onAboutMeClick = {
-                    previousScreen = currentScreen
-                    currentScreen = Screen.ABOUT
-                    isMenuOpen = false                      // PARA SER RETIRADO PORQUE O ABOUT SERÁ DENTRO DO MENU.
-                },
                 onPaletteChange = onPaletteChange,
                 onAnimationsEnabledChange = onAnimationsEnabledChange,
-                onAnimationDurationChange = onAnimationsDurationChange
+                onAnimationDurationChange = onAnimationsDurationChange,
+                initialScreen = drawerStartScreen
             )
         }
     }

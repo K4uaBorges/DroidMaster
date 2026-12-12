@@ -2,8 +2,10 @@ package view.drawer.menu
 
 import DroidMaster.apps.R
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,7 +32,6 @@ import view.theme.LocalDroidMasterTheme
 fun MenuActionsView(
     onNewChatClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onAboutMeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -76,39 +77,26 @@ fun MenuActionsView(
             }
         }
 
+        // Botão circular para aceder às definições da aplicação.
         Surface(
-            modifier = Modifier.height(56.dp),
+            onClick = onSettingsClick,
+            modifier = Modifier.size(56.dp),
             shape = RoundedCornerShape(28.dp),
-            color = theme.colors.secondaryColor
+            color = theme.colors.secondaryColor,
+            shadowElevation = 4.dp
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
 
-                IconButton(
-                    onClick = onSettingsClick,
-                    modifier = Modifier.size(50.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Definições",
-                        modifier = Modifier.size(32.dp),
-                        tint = theme.colors.tertiaryColor
-                    )
-                }
-
-                IconButton(
-                    onClick = onAboutMeClick,
-                    modifier = Modifier.size(50.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "About Me",
-                        modifier = Modifier.size(32.dp),
-                        tint = theme.colors.tertiaryColor
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Definições",
+                    modifier = Modifier.size(32.dp),
+                    tint = theme.colors.tertiaryColor
+                )
             }
         }
     }

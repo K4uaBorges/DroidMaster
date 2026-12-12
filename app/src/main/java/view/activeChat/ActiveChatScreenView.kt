@@ -35,6 +35,7 @@ fun ActiveChatScreenView(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val theme = LocalDroidMasterTheme.current
     val state = viewModel.screenState
     val visibleMessages = rememberPresentedMessages(
         messages = state.messages,
@@ -43,7 +44,17 @@ fun ActiveChatScreenView(
         isGenerationCancelled = state.isGenerationCancelled,
         interruptedMessage = state.interruptedMessage
     )
-    val theme = LocalDroidMasterTheme.current
+
+    val lastMessage = visibleMessages.lastOrNull()
+    val isThinking =
+        state.isSending &&
+        !state.isGenerationCancelled &&
+        state.error == null &&
+        state.streamingMessage == null &&
+        lastMessage != null &&
+        lastMessage.role == Author.USER &&
+        state.waitingForResponseConversationId == lastMessage.conversationId
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentColor = theme.colors.textColor,
@@ -54,7 +65,8 @@ fun ActiveChatScreenView(
                 ChatMessagesView(
                     conversation = visibleMessages,
                     modifier = Modifier.fillMaxSize(),
-                    isGenerationCancelled = state.isGenerationCancelled
+                    isGenerationCancelled = state.isGenerationCancelled,
+                    isThinking = isThinking
                 )
                 ChatTopFloatingActionsView(
                     onMenuClick = onHistoryClick,
@@ -62,23 +74,42 @@ fun ActiveChatScreenView(
                     sharedController = sharedController
                 )
             }
-            Box(Modifier.fillMaxWidth().imePadding()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+            ) {
+
+                // Apresenta o aviso de erro acima do campo de escrita.
+                state.error?.let { error ->
+
+                    ChatErrorView(
+                        message = error,
+                        canRetry = !state.isSending &&
+                                !viewModel.isTemporaryChat &&
+                                conversationId != null &&
+                                state.messages.lastOrNull()?.role == Author.USER,
+                        onRetry = {
+                            viewModel.retryResponse()
+                        },
+                        onSettingsClick = onSettingsClick,
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp
+                        )
+                    )
+                }
+
                 ChatInputView(
                     value = state.messageText,
                     onValueChange = viewModel::changeMessageText,
                     onSend = { viewModel.sendMessage() },
                     onStop = { viewModel.cancelGeneration() },
-                    isGenerating = state.isSending && !state.isGenerationCancelled,
+                    isGenerating =
+                        state.isSending &&
+                        !state.isGenerationCancelled,
                     enabled = !state.isSending
                 )
-            }
-            state.error?.let { Text(it, modifier = Modifier.padding(12.dp)) }
-            if (state.error != null && !state.isSending && state.messages.lastOrNull()?.role == Author.USER) {
-                TextButton(onClick = { viewModel.retryResponse() }) { Text("Tentar novamente") }
-            }
-            if (state.error != null) TextButton(onClick = onSettingsClick) { Text("Definições") }
-            if (state.isSending && state.streamingMessage == null && !state.isGenerationCancelled) {
-                Text("A aguardar resposta...", modifier = Modifier.padding(12.dp))
             }
         }
     }

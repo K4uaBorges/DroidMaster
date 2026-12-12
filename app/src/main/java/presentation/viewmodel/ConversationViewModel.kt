@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import model.Conversation
 import storage.repository.ConversationRepository
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
 data class ConversationViewState(
@@ -96,4 +97,34 @@ class ConversationViewModel(
         screenState = screenState.copy(currentConversationId = null)
         selectedConversation.value = null
     }
+
+    // Elimina uma conversa e atualiza a seleção, caso necessário.
+    suspend fun deleteConversation(conversationId: Uuid): Boolean {
+
+        return try {
+
+            // solicita ao repositório a eliminação da conversa.
+            repository.deleteConversation(conversationId)
+
+            // Limpa a seleção se eliminarmos a conversa atualmente aberta.
+            if (selectedConversation.value == conversationId) {
+                newConversation()
+            }
+
+            true
+
+        } catch (exception: CancellationException) {
+
+            throw exception
+
+        } catch (_: Exception) {
+
+            screenState = screenState.copy(
+                error = "Não foi possível eliminar a conversa."
+            )
+
+            false
+        }
+    }                       // Como já temos um observador, assim que retiramos uma conversa na Room,
+                            //  o Flow emite uma lista atualizada.
 }

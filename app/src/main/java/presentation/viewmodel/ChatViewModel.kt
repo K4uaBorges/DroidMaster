@@ -40,6 +40,7 @@ data class ChatViewState(                           // Estas propriedades já pe
     val streamingMessage: Message? = null,
     val isGenerationCancelled: Boolean = false,
     val interruptedMessage: Message? = null,
+    val waitingForResponseConversationId: Uuid? = null
 )
 
 class ChatViewModel(
@@ -53,6 +54,9 @@ class ChatViewModel(
         private set
 
     var isTemporaryChat by mutableStateOf(false)
+        private set
+
+    var isDeletingConversation by mutableStateOf(false)     // Indica se está em curso uma operação de eliminação.
         private set
 
     private var temporaryConversationId = Uuid.random()     // Estas propriedades servem para identificar se estamos numa conversa temporária,
@@ -118,6 +122,10 @@ class ChatViewModel(
         saveResponse: suspend (Message) -> Unit
     ) {
 
+        screenState = screenState.copy(
+            waitingForResponseConversationId = conversationId
+        )
+
         val response = StringBuilder()
 
         val order = (history.lastOrNull()?.order ?: 0L) + 1L    // VER O QUE É ISTO
@@ -149,6 +157,15 @@ class ChatViewModel(
                     response.append(fragment.substring(offset, end))
 
                     offset = end
+
+                    if (                                    // Remove o estado de espera quando começa a chegar texto.
+                        response.isNotBlank() &&
+                        screenState.waitingForResponseConversationId == conversationId
+                    ) {
+                        screenState = screenState.copy(
+                            waitingForResponseConversationId = null
+                        )
+                    }
 
                     if (isVisible() && response.isNotBlank()) {
 
@@ -211,6 +228,8 @@ class ChatViewModel(
     }
 
     fun sendMessage(): Job? {
+
+        if (isDeletingConversation) return null
 
         val text = screenState.messageText.trim()
 
@@ -353,6 +372,7 @@ class ChatViewModel(
 
     fun retryResponse(): Job? {
 
+        if (isDeletingConversation) return null
         val conversationId = conversationController.currentConversationId.value ?: return null
         val provider = assistant ?: return null
         val version = conversationController.selectionVersion
@@ -570,7 +590,8 @@ class ChatViewModel(
             isGenerationCancelled = false,
             streamingMessage = null,
             error = null,
-            interruptedMessage = null
+            interruptedMessage = null,
+            waitingForResponseConversationId = null
         )
 
         val job = scope.launch(
@@ -581,7 +602,8 @@ class ChatViewModel(
             } finally {
                 screenState = screenState.copy(
                     isSending = false,
-                    streamingMessage = null
+                    streamingMessage = null,
+                    waitingForResponseConversationId = null
                 )
             }
         }
@@ -607,5 +629,46 @@ class ChatViewModel(
         )
 
         job.cancel()
+    }
+
+    // Coordena a eliminação com o estado atual do chat.
+    fun deleteConversation(conversationId: Uuid): Job? {
+
+        // Evita eliminar conversas enquanto existem escritas em curso.
+        if (
+            isDeletingConversation ||
+            screenState.isSending ||
+            generationJob?.isCompleted == false
+        ) {
+            return null
+        }
+
+        isDeletingConversation = true
+
+        val wasSelected =
+            conversationController.currentConversationId.value == conversationId
+
+        return scope.launch {
+
+            try {
+
+                val deleted = conversationController
+                    .deleteConversation(conversationId)
+
+                // Limpa também o estado do chat se eliminarmos
+                // a conversa que estava aberta.
+                if (
+                    deleted &&
+                    wasSelected &&
+                    !isTemporaryChat &&
+                    conversationController.currentConversationId.value == null
+                ) {
+                    newConversation()
+                }
+
+            } finally {
+                isDeletingConversation = false
+            }
+        }
     }
 }

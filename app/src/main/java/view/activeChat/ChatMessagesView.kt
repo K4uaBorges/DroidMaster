@@ -33,11 +33,11 @@ import java.util.Locale
 fun ChatMessagesView(
     conversation: List<Message>,
     modifier: Modifier = Modifier,
-    isGenerationCancelled: Boolean = false
+    isGenerationCancelled: Boolean = false,
+    isThinking: Boolean = false
 ) {
 
     val theme = LocalDroidMasterTheme.current
-
     val listState = rememberLazyListState()
 
     val latestMessageKey = conversation.lastOrNull()
@@ -101,16 +101,32 @@ fun ChatMessagesView(
 
         item(key = "chat-end") {
 
-            if (isGenerationCancelled) {
-                Text(
-                    text = "Geração interrompida",
-                    color = theme.colors.tertiaryColor,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-            } else {
-                Spacer(modifier = Modifier.height(1.dp))
+            when {
+
+                isGenerationCancelled -> {
+
+                    Text(
+                        text = "Geração interrompida",
+                        color = theme.colors.tertiaryColor,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+
+                isThinking -> {
+
+                    ThinkingIndicatorView(
+                        modifier = Modifier.padding(
+                            horizontal = 4.dp,
+                            vertical = 12.dp
+                        )
+                    )
+                }
+
+                else -> {
+                    Spacer(modifier = Modifier.height(1.dp))
+                }
             }
         }
 

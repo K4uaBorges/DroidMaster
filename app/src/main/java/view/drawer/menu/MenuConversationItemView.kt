@@ -1,10 +1,14 @@
 package view.drawer.menu
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -24,13 +28,20 @@ import view.theme.LocalDroidMasterTheme
 fun MenuConversationItemView(
     conversation: Conversation,
     isTemporary: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    showDeleteButton: Boolean,
+    onDeleteClick: () -> Unit
 ) {
 
     val theme = LocalDroidMasterTheme.current
 
     Surface(
-        onClick = onClick,
+        modifier = Modifier.combinedClickable(              // Toque prolongado.
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onLongClickLabel = "Mostrar opções da conversa"
+        ),
         color = Color.Transparent
     ) {
         Row(
@@ -56,6 +67,30 @@ fun MenuConversationItemView(
                     tint = theme.colors.tertiaryColor,
                     modifier = Modifier.size(20.dp)
                 )
+            }
+
+            // Apresenta a opção de eliminar apenas na conversa selecionada.
+            if (showDeleteButton && !isTemporary) {
+
+                Surface(
+                    onClick = onDeleteClick,
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = theme.colors.tertiaryColor
+                ) {
+
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Eliminar conversa",
+                            tint = theme.colors.secondaryColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
             }
         }
     }

@@ -30,9 +30,11 @@ fun MenuView(
     onQueryChange: (String) -> Unit,
     onTitleScreenClick: () -> Unit,
     onConversationClick: (Uuid) -> Unit,
+    onConversationDelete: (Uuid) -> Unit,
+    canDeleteConversation: Boolean,
+    historyError: String?,
     onNewChatClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onAboutMeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -74,6 +76,15 @@ fun MenuView(
             )
         }
 
+        // Apresenta eventuais erros associados ao histórico.
+        historyError?.let { error ->
+            Text(
+                text = error,
+                color = theme.colors.tertiaryColor,
+                modifier = Modifier.padding(8.dp)
+            )
+        }
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -97,6 +108,8 @@ fun MenuView(
                 MenuHistoryView(
                     conversations = filteredConversations,
                     onConversationClick = onConversationClick,
+                    onConversationDelete = onConversationDelete,
+                    canDeleteConversation = canDeleteConversation,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -107,7 +120,6 @@ fun MenuView(
         MenuActionsView(
             onNewChatClick = onNewChatClick,
             onSettingsClick = onSettingsClick,
-            onAboutMeClick = onAboutMeClick
         )
     }
 }
