@@ -39,8 +39,8 @@ class GeminiKeyStore(private val context: Context) {
     }
 
     suspend fun unlock(recoveryPhrase: String) {
-        require(recoveryPhrase.length >= MIN_RECOVERY_PHRASE_LENGTH) {
-            "A frase de recuperação deve ter pelo menos $MIN_RECOVERY_PHRASE_LENGTH caracteres."
+        require(recoveryPhrase.length >= ApiKey.MIN_PHRASE_LENGTH) {
+            "A frase de recuperação deve ter pelo menos ${ApiKey.MIN_PHRASE_LENGTH} caracteres."
         }
         val encrypted = context.geminiSettings.data.first()[encryptedKey]
             ?: error("Não existe uma chave Gemini guardada.")
@@ -70,7 +70,4 @@ class GeminiKeyStore(private val context: Context) {
 
     suspend fun hasKey(): Boolean = context.geminiSettings.data.first()[encryptedKey] != null
 
-    private companion object {
-        const val MIN_RECOVERY_PHRASE_LENGTH = 12
-    }
 }

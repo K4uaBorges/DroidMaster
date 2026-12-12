@@ -1,5 +1,9 @@
 package view.drawer.menu
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +40,8 @@ fun SearchInputView(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
+    val searchDescription = stringResource(R.string.search_by_title)
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(50.dp),
@@ -46,7 +52,7 @@ fun SearchInputView(
             onValueChange = onValueChange,
             modifier = Modifier
                 .focusRequester(focusRequester)
-                .semantics { contentDescription = "Pesquisar conversas por título" },
+                .semantics { contentDescription = searchDescription },
             singleLine = true,
             textStyle = TextStyle(
                 color = colors.inputTextColor,
@@ -59,7 +65,7 @@ fun SearchInputView(
                 Box(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
                     if (value.isEmpty()) {
                         Text(
-                            text = "Pesquisar conversas…",
+                            text = stringResource(R.string.search_hint),
                             color = colors.placeholderColor,
                             fontSize = 18.sp
                         )

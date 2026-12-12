@@ -1,5 +1,9 @@
 package view.activeChat
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -41,7 +45,7 @@ fun ChatInputView(
     onStop: () -> Unit,
     isGenerating: Boolean,
     modifier: Modifier = Modifier,
-    placeholder: String = "Escrever a mensagem... ",
+    placeholder: String = stringResource(R.string.chat_input_hint),
     enabled: Boolean = true
 ) {
 
@@ -151,9 +155,9 @@ fun ChatInputView(
                         Icons.Default.ArrowUpward,
                     modifier = Modifier.size(30.dp),
                     contentDescription = if (isGenerating)
-                        "Parar Geração"
+                        stringResource(R.string.generation_stop)
                     else
-                        "Enviar Mensagem",
+                        stringResource(R.string.message_send),
                     tint =
                         if (theme.animations.isEnabled)
                             animatedIconColor

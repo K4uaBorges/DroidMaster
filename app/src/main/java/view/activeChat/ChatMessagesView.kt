@@ -1,5 +1,9 @@
 package view.activeChat
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +32,9 @@ import java.util.Locale
 @Composable
 fun ChatMessagesView(
     conversation: List<Message>,
+    actionableCount: Int,
+    onEdit: (Message, String) -> Unit,
+    onDelete: (Message) -> Unit,
     modifier: Modifier = Modifier,
     isGenerationCancelled: Boolean = false
 ) {
@@ -88,7 +95,7 @@ fun ChatMessagesView(
 
             if (isGenerationCancelled) {
                 Text(
-                    text = "Geração interrompida",
+                    text = stringResource(R.string.generation_interrupted),
                     color = theme.colors.tertiaryColor,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -108,6 +115,9 @@ fun ChatMessagesView(
 
             MessageView(
                 message = message,
+                actionsEnabled = conversation.lastIndex - index < actionableCount,
+                onEdit = { onEdit(message, it) },
+                onDelete = { onDelete(message) },
                 showFullDate = showDayBubble[
                     conversation.lastIndex - index
                 ]

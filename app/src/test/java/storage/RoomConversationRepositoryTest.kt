@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import androidx.room.withTransaction
 import utis.shared.createTemporaryMarkdownFile
+import utis.shared.usecase.ShareConversationUseCase
 import utis.shared.conversationToMarkdown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -41,6 +42,34 @@ class RoomConversationRepositoryTest {
 
     @After
     fun tearDown() { database.close() }
+
+    @Test
+    fun deletingOneMessagePreservesLaterMessagesAndOtherChats() = runBlocking {
+        val id = repository.appendUserMessage(null, "Primeira")
+        val other = repository.appendUserMessage(null, "Outra")
+        repository.appendMessage(id, Author.MODEL, "Resposta")
+        repository.deleteMessage(id, 1)
+        assertEquals(listOf("Resposta"), repository.observeMessages(id).first().map { it.text })
+        assertEquals("Outra", repository.observeMessages(other).first().single().text)
+    }
+
+    @Test
+    fun editingEarlierMessageReplacesOnlyItsConversationTail() = runBlocking {
+        val id = repository.appendUserMessage(null, "Primeira")
+        repository.appendMessage(id, Author.MODEL, "Resposta")
+        repository.appendUserMessage(id, "Segunda")
+        repository.appendMessage(id, Author.MODEL, "Resposta antiga")
+        repository.appendUserMessage(id, "Terceira")
+        repository.appendMessage(id, Author.MODEL, "Resposta posterior")
+        val other = repository.appendUserMessage(null, "Outra conversa")
+
+        val history = repository.editMessage(id, 3, "  Pergunta revista  ")
+
+        assertEquals(listOf("Primeira", "Resposta", "Pergunta revista"), history.map { it.text })
+        assertEquals(history, repository.observeMessages(id).first())
+        assertEquals(4L, repository.appendMessage(id, Author.MODEL, "Nova resposta").order)
+        assertEquals("Outra conversa", repository.observeMessages(other).first().single().text)
+    }
 
     @Test
     fun firstMessageCreatesOneConversationAndContinuationUsesIt() = runBlocking {
@@ -157,11 +186,26 @@ class RoomConversationRepositoryTest {
     fun sharingCreatesMarkdownInTheDesignatedDirectory() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val id = repository.appendUserMessage(null, "Olá\n[link](https://example.org)")
+        repository.updateTitle(id, "Notas de Kotlin")
+        val share = ShareConversationUseCase(repository)
+        assertEquals("Notas de Kotlin:droidmaster.md", share.markdownFileName(id))
+        repository.updateTitle(id, "Room/Compose")
+        assertEquals("Room_Compose:droidmaster.md", share.markdownFileName(id))
         repository.appendMessage(id, Author.MODEL, "Resposta para partilhar")
-        val file = createTemporaryMarkdownFile(context, id, repository)
+        val displayName = share.markdownFileName(id)
+        val file = createTemporaryMarkdownFile(context, id, repository, displayName)
         try {
             assertEquals(File(context.cacheDir, "shared_conversations").canonicalFile, file.parentFile!!.canonicalFile)
             val markdown = file.readText()
+            assertTrue(file.name.startsWith("Room_Compose_"))
+            assertTrue(markdown.startsWith("## Utilizador\n"))
+            val second = createTemporaryMarkdownFile(context, id, repository, displayName)
+            try {
+                assertNotEquals(file, second)
+                assertEquals(markdown, second.readText())
+            } finally {
+                second.delete()
+            }
             assertTrue(markdown.contains("Olá\n[link](https://example.org)"))
             assertTrue(markdown.contains("## IA\n\nResposta para partilhar"))
         } finally {

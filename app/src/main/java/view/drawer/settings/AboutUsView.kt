@@ -1,5 +1,7 @@
 package view.drawer.settings
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -36,7 +38,7 @@ fun AboutUsView(
     ) {
 
         SettingsHeaderView(
-            title = "About Us",
+            title = stringResource(R.string.about_team),
             onBack = onBack
         )
 
@@ -49,7 +51,7 @@ fun AboutUsView(
             // Grupo de trabalho
             item {
                 SettingsSectionView(
-                    title = "Grupo de trabalho"
+                    title = stringResource(R.string.team_members)
                 ) {
 
                     AboutPersonView(
@@ -82,7 +84,7 @@ fun AboutUsView(
             // Docente e unidade curricular
             item {
                 SettingsSectionView(
-                    title = "Docente e unidade curricular"
+                    title = stringResource(R.string.team_teacher)
                 ) {
 
                     AboutPersonView(
@@ -99,7 +101,7 @@ fun AboutUsView(
                     ) {
 
                         Text(
-                            text = "Unidade Curricular",
+                            text = stringResource(R.string.course_label),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = theme.colors.textColor
@@ -107,17 +109,17 @@ fun AboutUsView(
 
                         AboutInformationRowView(
                             icon = Icons.Default.Groups,
-                            text = "LEIC53d"
+                            text = stringResource(R.string.course_class)
                         )
 
                         AboutInformationRowView(
                             icon = Icons.Default.CalendarToday,
-                            text = "2026-SI"
+                            text = stringResource(R.string.course_semester)
                         )
 
                         AboutInformationRowView(
                             icon = Icons.Default.LocationOn,
-                            text = "ISEL"
+                            text = stringResource(R.string.school_name)
                         )
                     }
                 }
@@ -126,25 +128,11 @@ fun AboutUsView(
             // Objetivos do projeto
             item {
                 SettingsSectionView(
-                    title = "Objetivos do projeto"
+                    title = stringResource(R.string.project_goals)
                 ) {
 
                     Text(
-                        text = "Com o DroidMaster, quisemos criar um assistente " +
-                                "de inteligência artificial acessível, intuitivo " +
-                                "e capaz de acompanhar o utilizador nas suas " +
-                                "tarefas do dia a dia, seja a aprender, a programar " +
-                                "ou simplesmente a explorar novas ideias.\n\n" +
-                                "Desenhámos a aplicação de forma a proporcionar " +
-                                "uma experiência simples, fluida e personalizável. " +
-                                "Procurámos desenvolver uma identidade visual " +
-                                "própria, dando ao utilizador a liberdade de adaptar " +
-                                "a aparência da aplicação às suas preferências.\n\n" +
-                                "Mais do que desenvolver um projeto académico, " +
-                                "quisemos construir uma aplicação funcional, " +
-                                "agradável de utilizar e com potencial de evolução, " +
-                                "aplicando os conhecimentos adquiridos ao longo " +
-                                "do nosso percurso académico.",
+                        text = stringResource(R.string.project_goals_body),
                         fontSize = 18.sp,
                         lineHeight = 25.sp,
                         textAlign = TextAlign.Justify,
@@ -206,7 +194,7 @@ private fun AboutPersonView(
         if (studentNumber != null) {
             AboutInformationRowView(
                 icon = Icons.Default.School,
-                text = "Nº $studentNumber"
+                text = stringResource(R.string.student_number, studentNumber)
             )
         }
 

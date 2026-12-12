@@ -1,5 +1,7 @@
 package view.drawer.menu
 
+import androidx.compose.ui.res.stringResource
+
 import DroidMaster.apps.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +66,7 @@ fun MenuHeaderView(
                     painter = painterResource(
                         id = R.drawable.droidmaster_menu
                     ),
-                    contentDescription = "DroidMaster Logo",
+                    contentDescription = stringResource(R.string.app_logo),
                     modifier = Modifier
                         .fillMaxSize()
                         .scale(scaleX = 1.15f, scaleY = 1.05f),
@@ -84,7 +86,7 @@ fun MenuHeaderView(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = if (searching) "Fechar pesquisa" else "Pesquisar conversas",
+                    contentDescription = if (searching) stringResource(R.string.search_close) else stringResource(R.string.search_conversations),
                     tint = if (searching) theme.colors.iconColor else theme.colors.disabledIconColor,
                     modifier = Modifier.size(34.dp)
                 )

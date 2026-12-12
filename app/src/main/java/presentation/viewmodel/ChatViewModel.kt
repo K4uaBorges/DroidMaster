@@ -1,5 +1,7 @@
 package presentation.viewmodel
 
+import DroidMaster.apps.R
+
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +37,7 @@ data class ChatViewState(                           //O PROFESSOR UTILIZOU seale
     val messageText: String = "",
     val messages: List<Message> = emptyList(),
     val isSending: Boolean = false,
-    val error: String? = null,
+    val error: UiMessage? = null,
     val streamingMessage: Message? = null,
     val isGenerationCancelled: Boolean = false,
     val interruptedMessage: Message? = null,
@@ -88,7 +90,7 @@ class ChatViewModel(
                                 conversationController.currentConversationId.value == conversationId
                             ) {
                                 screenState = screenState.copy(
-                                    error = "Não foi possível carregar as mensagens."
+                                    error = UiMessage(R.string.error_load_messages)
                                 )
                             }
                         }
@@ -289,7 +291,7 @@ class ChatViewModel(
                         else screenState.messageText,
 
                         error = if (savedId == null)
-                            "Não foi possível guardar a mensagem. Tenta novamente."
+                            UiMessage(R.string.error_save_message)
                         else errorMessage(error)
                     )
                 }
@@ -318,7 +320,8 @@ class ChatViewModel(
                 if (title.isNotBlank()) {
                     repository.updateTitle(
                         conversationId,
-                        title
+                        title,
+                        expectedTitle = firstMessage.take(30) + if (firstMessage.length > 30) "..." else ""
                     )
 
                     Log.d("SmartTitle", "Título atualizado na Room.")
@@ -334,22 +337,88 @@ class ChatViewModel(
         }
     }
 
-    private fun errorMessage(error: Exception): String = when (error) {
-        is MissingApiKeyException -> "Configura a chave Gemini nas definições para obter uma resposta."
-        is OfflineException -> "Sem ligação à Internet. A mensagem ficou guardada no histórico."
-        is GeminiEmptyResponseException -> "O Gemini não devolveu texto. Tenta novamente."
+    private fun errorMessage(error: Exception): UiMessage = when (error) {
+        is MissingApiKeyException -> UiMessage(R.string.error_missing_key)
+        is OfflineException -> UiMessage(R.string.error_offline)
+        is GeminiEmptyResponseException -> UiMessage(R.string.error_empty_response)
         is GeminiHttpException -> when (error.statusCode) {
-            400 -> "O Gemini rejeitou o pedido (HTTP 400)."
-            401, 403 -> "A chave Gemini não é válida ou não tem acesso ao serviço (HTTP ${error.statusCode})."
-            404 -> "O modelo Gemini não está disponível (HTTP 404)."
-            429 -> "O limite de pedidos do Gemini foi atingido (HTTP 429)."
-            in 500..599 -> "O serviço Gemini está temporariamente indisponível (HTTP ${error.statusCode})."
-            else -> "O pedido ao Gemini falhou (HTTP ${error.statusCode})."
+            400 -> UiMessage(R.string.error_bad_request)
+            401, 403 -> UiMessage(R.string.error_key_access, error.statusCode)
+            404 -> UiMessage(R.string.error_model_missing)
+            429 -> UiMessage(R.string.error_rate_limit)
+            in 500..599 -> UiMessage(R.string.error_service_unavailable, error.statusCode)
+            else -> UiMessage(R.string.error_gemini_request, error.statusCode)
         }
-        is java.io.IOException -> "Falha de ligação ao Gemini. Verifica a Internet e tenta novamente."
-        else -> "Não foi possível obter ou guardar a resposta. Tenta novamente."
+        is java.io.IOException -> UiMessage(R.string.error_connection)
+        else -> UiMessage(R.string.error_save_response)
     }
 
+    fun editMessage(message: Message, newText: String): Job? {
+        val text = newText.trim()
+        if (text.isEmpty() || screenState.isSending || generationJob?.isCompleted == false) return null
+        val temporary = isTemporaryChat
+        val id = message.conversationId
+        val activeId = if (temporary) temporaryConversationId else conversationController.currentConversationId.value
+        if (id != activeId || message !in screenState.messages) return null
+
+        val isVisible: () -> Boolean = {
+            if (temporary) isTemporaryChat && temporaryConversationId == id
+            else !isTemporaryChat && conversationController.currentConversationId.value == id
+        }
+
+        return launchGeneration {
+            try {
+                val history = if (temporary) {
+                    val edited = screenState.messages.takeWhile { it.order < message.order } + message.copy(text = text)
+                    screenState = screenState.copy(messages = edited)
+                    edited
+                } else {
+                    repository.editMessage(id, message.order, text)
+                }
+                if (history.last().role == Author.USER && assistant != null) {
+                    collectResponse(assistant, history, id, isVisible) { response ->
+                        if (!temporary) {
+                            repository.appendMessage(id, response.role, response.text)
+                        } else if (isVisible()) {
+                            screenState = screenState.copy(messages = history + response)
+                        }
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (isVisible()) screenState = screenState.copy(error = errorMessage(error))
+            }
+        }
+    }
+
+    fun deleteMensage(message: Message): Job? {
+        val id = message.conversationId
+        val temporary = isTemporaryChat
+        val activeId = if (temporary) temporaryConversationId else conversationController.currentConversationId.value
+        if (screenState.isSending || generationJob?.isCompleted == false ||
+            id != activeId || message !in screenState.messages
+        ) return null
+
+        return scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                if (temporary) {
+                    screenState = screenState.copy(messages = screenState.messages - message)
+                } else {
+                    repository.deleteMessage(id, message.order)
+                }
+                if (screenState.interruptedMessage == message) {
+                    screenState = screenState.copy(interruptedMessage = null, isGenerationCancelled = false)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (!isTemporaryChat && conversationController.currentConversationId.value == id) {
+                    screenState = screenState.copy(error = UiMessage(R.string.error_delete_message))
+                }
+            }
+        }
+    }
     fun retryResponse(): Job? {
 
         val conversationId = conversationController.currentConversationId.value ?: return null
@@ -508,7 +577,7 @@ class ChatViewModel(
         val conversationId = temporaryConversationId
 
         val userMessage = Message(
-            order = screenState.messages.size.toLong() + 1,
+            order = (screenState.messages.lastOrNull()?.order ?: 0L) + 1,
             conversationId = conversationId,
             role = Author.USER,
             text = text

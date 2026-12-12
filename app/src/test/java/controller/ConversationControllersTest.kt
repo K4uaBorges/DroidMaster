@@ -1,5 +1,7 @@
 package controller
 
+import DroidMaster.apps.R
+
 import kotlinx.coroutines.CompletableDeferred
 import api.interfaces.ChatAssistant
 import errors.GeminiHttpException
@@ -19,6 +21,53 @@ import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationControllersTest {
+
+    @Test
+    fun editRegeneratesFromRevisedHistoryAndConversationCanBeRenamedAndDeleted() = runTest {
+        val repository = FakeConversationRepository()
+        val conversations = ConversationController(repository, backgroundScope)
+        val requests = mutableListOf<List<String>>()
+        val chat = ChatController(conversations, repository, backgroundScope, ChatAssistant { messages ->
+            requests.add(messages.map { it.text })
+            "Resposta"
+        })
+        runCurrent()
+        for (text in listOf("Primeira", "Segunda")) {
+            chat.changeMessageText(text)
+            chat.sendMessage()!!.join()
+        }
+        runCurrent()
+        val first = chat.screenState.messages.first()
+        chat.editMessage(first, "Revista")!!.join()
+        runCurrent()
+        val revisedHistory = listOf("Revista")
+        assertEquals(revisedHistory, requests.last())
+        assertEquals(revisedHistory + "Resposta", chat.screenState.messages.map { it.text })
+
+        for (text in listOf("Pergunta intermédia", "Pergunta final")) {
+            chat.changeMessageText(text)
+            chat.sendMessage()!!.join()
+        }
+        runCurrent()
+        chat.editMessage(chat.screenState.messages[2], "Outra revisão")!!.join()
+        runCurrent()
+        assertEquals(listOf("Revista", "Resposta", "Outra revisão"), requests.last())
+        assertEquals(requests.last() + "Resposta", chat.screenState.messages.map { it.text })
+        assertEquals(listOf(1L, 2L, 3L, 4L), chat.screenState.messages.map { it.order })
+
+        conversations.updateTitle(first.conversationId, " Novo título ").join()
+        assertEquals("Novo título", repository.getConversation(first.conversationId)?.title)
+        val otherId = repository.appendUserMessage(null, "Outra conversa")
+        conversations.deleteConversation(otherId).join()
+        runCurrent()
+        assertEquals(first.conversationId, conversations.currentConversationId.value)
+        assertFalse(conversations.screenState.activeConversationDeleted)
+        conversations.deleteConversation(first.conversationId).join()
+        runCurrent()
+        assertNull(conversations.currentConversationId.value)
+        assertTrue(conversations.screenState.activeConversationDeleted)
+        assertTrue(chat.screenState.messages.isEmpty())
+    }
 
     @Test
     fun assistantReceivesConversationHistoryAndResponseIsPersisted() = runTest {
@@ -70,7 +119,7 @@ class ConversationControllersTest {
         runCurrent()
 
         assertEquals("pergunta", chat.screenState.messages.single().text)
-        assertTrue(chat.screenState.error!!.contains("429"))
+        assertEquals(R.string.error_rate_limit, chat.screenState.error?.resource)
         assertFalse(chat.screenState.isSending)
     }
 
@@ -679,7 +728,7 @@ private class FakeConversationRepository : ConversationRepository {
         val flow = observeMessages(conversationId)
 
         val message = Message(
-            flow.value.size + 1L,
+            (flow.value.lastOrNull()?.order ?: 0L) + 1,
             conversationId,
             role,
             text,
@@ -706,12 +755,26 @@ private class FakeConversationRepository : ConversationRepository {
         observeMessages(conversationId).value = emptyList()
     }
 
+    override suspend fun editMessage(conversationId: Uuid, order: Long, text: String): List<Message> {
+        val messages = observeMessages(conversationId)
+        val history = messages.value
+        val original = history.single { it.order == order }
+        messages.value = history.takeWhile { it.order < order } + original.copy(text = text.trim())
+        return messages.value
+    }
+
+    override suspend fun deleteMessage(conversationId: Uuid, order: Long) {
+        val messages = observeMessages(conversationId)
+        messages.value = messages.value.filterNot { it.order == order }
+    }
+
     override suspend fun updateTitle(
         conversationId: Uuid,
-        title: String
+        title: String,
+        expectedTitle: String?
     ) {
         conversations.value = conversations.value.map {
-            if (it.id == conversationId) {
+            if (it.id == conversationId && (expectedTitle == null || it.title == expectedTitle)) {
                 it.copy(title = title)
             } else {
                 it

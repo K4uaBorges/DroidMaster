@@ -1,5 +1,9 @@
 package view.about
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,70 +39,58 @@ fun AboutMeScreen(onBackClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "About me",
+                text = stringResource(R.string.about_me),
                 style = MaterialTheme.typography.headlineLarge
             )
 
             Text(
-                text = "DroidMaster",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineSmall
             )
 
             Text(
-                text = "O DroidMaster é um assistente que te acompanha na " +
-                        "aprendizagem de programação Android. Podes esclarecer " +
-                        "dúvidas, explorar conceitos de Kotlin e Jetpack Compose " +
-                        "e pedir ajuda para compreender o teu código."
+                text = stringResource(R.string.about_intro)
             )
 
             Text(
-                text = "Como funciona",
+                text = stringResource(R.string.about_how),
                 style = MaterialTheme.typography.titleLarge
             )
 
             Text(
-                text = "Através da inteligência artificial do Gemini, o " +
-                        "DroidMaster gera respostas com base nas tuas perguntas " +
-                        "e no contexto da conversa, permitindo aprofundar cada " +
-                        "tema passo a passo."
+                text = stringResource(R.string.about_how_body)
             )
 
             Text(
-                text = "As tuas conversas",
+                text = stringResource(R.string.about_chats),
                 style = MaterialTheme.typography.titleLarge
             )
 
             Text(
-                text = "O histórico fica guardado neste dispositivo para " +
-                        "poderes consultar explicações anteriores e retomar " +
-                        "uma conversa quando precisares."
+                text = stringResource(R.string.about_chats_body)
             )
 
             Text(
-                text = "Para começar",
+                text = stringResource(R.string.about_start),
                 style = MaterialTheme.typography.titleLarge
             )
 
             Text(
-                text = "Configura a tua chave da API Gemini nas Definições " +
-                        "e inicia uma conversa. Para obter respostas, precisas " +
-                        "de uma ligação à Internet."
+                text = stringResource(R.string.about_start_body)
             )
 
             Text(
-                text = "Aprende, experimenta e confirma",
+                text = stringResource(R.string.about_advice),
                 style = MaterialTheme.typography.titleLarge
             )
 
             Text(
-                text = "Usa as respostas como apoio ao estudo: experimenta " +
-                        "os exemplos e confirma as sugestões na documentação " +
-                        "oficial. A inteligência artificial também pode cometer erros."
+                text = stringResource(R.string.about_advice_body)
             )
             Spacer(modifier = Modifier.height(8.dp))
 
             Button(onClick = onBackClick) {
-                Text(text = "Voltar")
+                Text(text = stringResource(R.string.action_back))
             }
         }
     }

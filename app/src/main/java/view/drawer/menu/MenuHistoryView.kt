@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.items
 fun MenuHistoryView(
     conversations: List<Conversation>,
     onConversationClick: (Uuid) -> Unit,
+    onRenameConversation: (Uuid, String) -> Unit,
+    onDeleteConversation: (Uuid) -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -29,6 +31,8 @@ fun MenuHistoryView(
             MenuConversationItemView(
                 conversation = conversation,
                 isTemporary = false,
+                onRename = { onRenameConversation(conversation.id, it) },
+                onDelete = { onDeleteConversation(conversation.id) },
                 onClick = {
                     onConversationClick(conversation.id)
                 }

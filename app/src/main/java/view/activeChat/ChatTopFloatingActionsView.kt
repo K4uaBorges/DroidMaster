@@ -1,5 +1,9 @@
 package view.activeChat
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,7 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import domain.usecase.ShareConversationUseCase
+import utis.shared.usecase.ShareConversationUseCase
 import model.Shared
 import view.share.SharedButton
 import view.theme.LocalDroidMasterTheme
@@ -56,7 +60,7 @@ fun ChatTopFloatingActionsView(
                 Icon(
                     imageVector = Icons.Default.Menu,
                     modifier = modifier.size(32.dp),
-                    contentDescription = "Abrir Menu",
+                    contentDescription = stringResource(R.string.menu_open),
                     tint = theme.colors.disabledIconColor
                 )
             }

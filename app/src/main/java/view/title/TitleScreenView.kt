@@ -1,5 +1,9 @@
 package view.title
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -60,7 +64,7 @@ fun TitleScreenView(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = "Perguntar ao DroidMaster...",
+                    placeholder = stringResource(R.string.title_input_hint),
                     enabled = !state.isSending
                 )
                 Spacer(Modifier.height(30.dp))

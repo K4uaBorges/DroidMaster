@@ -1,5 +1,11 @@
 package view.activeChat
 
+import presentation.viewmodel.UiMessage
+
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import domain.usecase.ShareConversationUseCase
+import utis.shared.usecase.ShareConversationUseCase
 import kotlin.uuid.Uuid
 import model.Author
 import model.Message
@@ -53,6 +58,9 @@ fun ActiveChatScreenView(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 ChatMessagesView(
                     conversation = visibleMessages,
+                    actionableCount = if (state.isSending) 0 else state.messages.size,
+                    onEdit = { message, text -> viewModel.editMessage(message, text) },
+                    onDelete = { viewModel.deleteMensage(it) },
                     modifier = Modifier.fillMaxSize(),
                     isGenerationCancelled = state.isGenerationCancelled
                 )
@@ -72,13 +80,13 @@ fun ActiveChatScreenView(
                     enabled = !state.isSending
                 )
             }
-            state.error?.let { Text(it, modifier = Modifier.padding(12.dp)) }
+            state.error?.let { Text(it.resolve(), modifier = Modifier.padding(12.dp)) }
             if (state.error != null && !state.isSending && state.messages.lastOrNull()?.role == Author.USER) {
-                TextButton(onClick = { viewModel.retryResponse() }) { Text("Tentar novamente") }
+                TextButton(onClick = { viewModel.retryResponse() }) { Text(stringResource(R.string.action_retry)) }
             }
-            if (state.error != null) TextButton(onClick = onSettingsClick) { Text("Definições") }
+            if (state.error != null) TextButton(onClick = onSettingsClick) { Text(stringResource(R.string.settings_title)) }
             if (state.isSending && state.streamingMessage == null && !state.isGenerationCancelled) {
-                Text("A aguardar resposta...", modifier = Modifier.padding(12.dp))
+                Text(stringResource(R.string.chat_waiting), modifier = Modifier.padding(12.dp))
             }
         }
     }
@@ -88,7 +96,7 @@ fun ActiveChatScreenView(
 private fun rememberPresentedMessages(
     messages: List<Message>,
     streamingMessage: Message?,
-    error: String?,
+    error: UiMessage?,
     isGenerationCancelled: Boolean,
     interruptedMessage: Message?
 ): List<Message> {

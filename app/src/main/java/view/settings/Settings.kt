@@ -1,5 +1,11 @@
 package view.settings
 
+import model.user.ApiKey
+
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,34 +52,34 @@ fun SettingsScreen(apiKeySettingsViewModel: ApiKeySettingsViewModel, onBack: () 
     BackHandler(onBack = onBack)
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .imePadding()
+                .fillMaxWidth()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Definições", style = MaterialTheme.typography.headlineLarge)
-            Text("API Gemini", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.gemini_api), style = MaterialTheme.typography.titleLarge)
             Text(when {
-                state.isBusy -> "A processar…"
-                state.hasKey == true -> "Chave configurada neste dispositivo."
-                state.hasKey == false -> "Ainda não tens uma chave configurada."
-                else -> "Estado da chave indisponível."
+                state.isBusy -> stringResource(R.string.key_processing_settings)
+                state.hasKey == true -> stringResource(R.string.key_configured_settings)
+                state.hasKey == false -> stringResource(R.string.key_missing_settings)
+                else -> stringResource(R.string.key_unknown_settings)
             })
-            Text("A chave é guardada cifrada neste dispositivo. Para a substituir, introduz uma nova chave e guarda.")
+            Text(stringResource(R.string.key_replace_info))
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it },
-                label = { Text("Nova chave API Gemini") },
+                label = { Text(stringResource(R.string.key_new)) },
                 singleLine = true,
                 enabled = !state.isBusy,
                 visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     TextButton(onClick = { showKey = !showKey }, enabled = !state.isBusy) {
-                        Text(if (showKey) "Ocultar" else "Mostrar")
+                        Text(if (showKey) stringResource(R.string.action_hide) else stringResource(R.string.action_show))
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -82,7 +88,7 @@ fun SettingsScreen(apiKeySettingsViewModel: ApiKeySettingsViewModel, onBack: () 
                 OutlinedTextField(
                     value = recoveryPhrase,
                     onValueChange = { recoveryPhrase = it },
-                    label = { Text("Frase de recuperação (mínimo 12 caracteres)") },
+                    label = { Text(stringResource(R.string.recovery_hint, ApiKey.MIN_PHRASE_LENGTH)) },
                     singleLine = true,
                     enabled = !state.isBusy,
                     modifier = Modifier.fillMaxWidth()
@@ -91,9 +97,9 @@ fun SettingsScreen(apiKeySettingsViewModel: ApiKeySettingsViewModel, onBack: () 
             if (state.hasSession && state.hasKey == true) {
                 OutlinedButton(
                     onClick = { apiKeySettingsViewModel.unlock(recoveryPhrase) },
-                    enabled = recoveryPhrase.length >= 12 && !state.isBusy,
+                    enabled = recoveryPhrase.length >= ApiKey.MIN_PHRASE_LENGTH && !state.isBusy,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Desbloquear chave guardada") }
+                ) { Text(stringResource(R.string.key_unlock)) }
             }
             Button(
                 onClick = {
@@ -106,25 +112,27 @@ fun SettingsScreen(apiKeySettingsViewModel: ApiKeySettingsViewModel, onBack: () 
                     showKey = false
                 },
                 enabled = key.isNotBlank() &&
-                    (!state.hasSession || recoveryPhrase.length >= 12) &&
+                    (!state.hasSession || recoveryPhrase.length >= ApiKey.MIN_PHRASE_LENGTH) &&
                     !state.isBusy,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Guardar chave") }
+            ) { Text(stringResource(R.string.key_save)) }
             OutlinedButton(
                 onClick = { confirmRemoval = true },
                 enabled = !state.isBusy && state.hasKey != false,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Remover chave") }
-            state.message?.let { Text(it) }
-            TextButton(onClick = onBack) { Text("Voltar") }
+            ) { Text(stringResource(R.string.key_remove)) }
+            state.message?.let { Text(stringResource(it)) }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) }
+        }
+            LanguageSelector(Modifier.padding(start = 24.dp, bottom = 8.dp))
         }
     }
 
     if (confirmRemoval) {
         AlertDialog(
             onDismissRequest = { confirmRemoval = false },
-            title = { Text("Remover chave?") },
-            text = { Text("Deixas de poder obter respostas do Gemini até configurares outra chave. O histórico mantém-se.") },
+            title = { Text(stringResource(R.string.key_remove_title)) },
+            text = { Text(stringResource(R.string.key_remove_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRemoval = false
@@ -132,10 +140,10 @@ fun SettingsScreen(apiKeySettingsViewModel: ApiKeySettingsViewModel, onBack: () 
                     key = ""
                     recoveryPhrase = ""
                     showKey = false
-                }) { Text("Remover") }
+                }) { Text(stringResource(R.string.action_remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRemoval = false }) { Text("Cancelar") }
+                TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }

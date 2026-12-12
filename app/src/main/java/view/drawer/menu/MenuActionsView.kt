@@ -1,5 +1,7 @@
 package view.drawer.menu
 
+import androidx.compose.ui.res.stringResource
+
 import DroidMaster.apps.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -58,7 +60,7 @@ fun MenuActionsView(
 
                 Icon(
                     painter = painterResource(R.drawable.edit_square),
-                    contentDescription = "Nova Conversa",
+                    contentDescription = stringResource(R.string.conversation_new),
                     tint = theme.colors.secondaryColor,
                     modifier = Modifier.size(32.dp)
                 )
@@ -68,7 +70,7 @@ fun MenuActionsView(
                 )
 
                 Text(
-                    text = "Chat",
+                    text = stringResource(R.string.chat_title),
                     color = theme.colors.secondaryColor,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
@@ -92,7 +94,7 @@ fun MenuActionsView(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = "Definições",
+                        contentDescription = stringResource(R.string.settings_title),
                         modifier = Modifier.size(32.dp),
                         tint = theme.colors.tertiaryColor
                     )
@@ -104,7 +106,7 @@ fun MenuActionsView(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Info,
-                        contentDescription = "About Me",
+                        contentDescription = stringResource(R.string.menu_about_me),
                         modifier = Modifier.size(32.dp),
                         tint = theme.colors.tertiaryColor
                     )

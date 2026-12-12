@@ -1,5 +1,7 @@
 package view.title
 
+import androidx.compose.ui.res.stringResource
+
 import DroidMaster.apps.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -32,7 +34,7 @@ fun TitleFooterView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Course Project",
+                text = stringResource(R.string.course_project),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = theme.colors.tertiaryColor,
@@ -49,7 +51,7 @@ fun TitleFooterView(
             )
 
             Text(
-                text = "PDM 2026-SI",
+                text = stringResource(R.string.course_term),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = theme.colors.tertiaryColor,

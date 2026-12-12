@@ -72,17 +72,17 @@ data class ApiKey(val value: String) {
         }
     }
 
-    private companion object {
+    companion object {
         const val MIN_PHRASE_LENGTH = 12
-        const val FORMAT_VERSION: Byte = 1
-        const val SALT_SIZE_BYTES = 16
-        const val IV_SIZE_BYTES = 12
-        const val TAG_SIZE_BITS = 128
-        const val TAG_SIZE_BYTES = TAG_SIZE_BITS / 8
-        const val HEADER_SIZE_BYTES = 1 + SALT_SIZE_BYTES + IV_SIZE_BYTES
-        const val KEY_SIZE_BITS = 256
-        const val PBKDF2_ITERATIONS = 600_000
-        const val TRANSFORMATION = "AES/GCM/NoPadding"
-        val secureRandom = SecureRandom()
+        private const val FORMAT_VERSION: Byte = 1
+        private const val SALT_SIZE_BYTES = 16
+        private const val IV_SIZE_BYTES = 12
+        private const val TAG_SIZE_BITS = 128
+        private const val TAG_SIZE_BYTES = TAG_SIZE_BITS / 8
+        private const val HEADER_SIZE_BYTES = 1 + SALT_SIZE_BYTES + IV_SIZE_BYTES
+        private const val KEY_SIZE_BITS = 256
+        private const val PBKDF2_ITERATIONS = 600_000
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private val secureRandom = SecureRandom()
     }
 }

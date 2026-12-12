@@ -48,6 +48,8 @@ fun DrawerView(
     onTitleScreenClick: () -> Unit,
     conversations: List<Conversation>,
     onConversationClick: (Uuid) -> Unit,
+    onRenameConversation: (Uuid, String) -> Unit,
+    onDeleteConversation: (Uuid) -> Unit,
     onNewChatClick: () -> Unit,
     apiKeySettingsViewModel: ApiKeySettingsViewModel,
     onAboutMeClick: () -> Unit,
@@ -207,6 +209,8 @@ fun DrawerView(
                                     onQueryChange = { query = it },
                                     onTitleScreenClick = onTitleScreenClick,
                                     onConversationClick = onConversationClick,
+                                    onRenameConversation = onRenameConversation,
+                                    onDeleteConversation = onDeleteConversation,
                                     onNewChatClick = onNewChatClick,
                                     onSettingsClick = {
                                         currentScreen = DrawerScreens.SETTINGS
