@@ -2,8 +2,6 @@ package apps
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewmodel.CreationExtras
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,10 +17,7 @@ class DroidMasterViewModelFactory(
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(
-        modelClass: Class<T>,
-        extras: CreationExtras
-    ): T = when {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
 
         modelClass.isAssignableFrom(AppearanceSettingsViewModel::class.java) ->
             AppearanceSettingsViewModel(application.appearanceSettingsStore) as T
@@ -36,9 +31,7 @@ class DroidMasterViewModelFactory(
         modelClass.isAssignableFrom(ConversationViewModel::class.java) ->
             ConversationViewModel(
                 repository = application.conversationRepository,
-                scope = createViewModelScope(),
-                session = extras.createSavedStateHandle()
-                    // Utiliza a infraestrutura de recuperação de estado do Android.
+                scope = createViewModelScope()
             ) as T
 
         modelClass.isAssignableFrom(ChatViewModel::class.java) -> {

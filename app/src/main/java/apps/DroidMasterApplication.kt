@@ -6,7 +6,7 @@ import api.GeminiAPI
 import api.GeminiChatAssistant
 import api.SystemInstructions
 import api.createGeminiClient
-import domain.usecase.ShareConversationUseCase
+import utis.shared.usecase.ShareConversationUseCase
 import storage.AppDatabase
 import storage.AppearanceSettingsStore
 import storage.GeminiKeyStore

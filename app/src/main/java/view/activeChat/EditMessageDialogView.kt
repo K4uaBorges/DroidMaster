@@ -1,5 +1,10 @@
 package view.activeChat
 
+import DroidMaster.apps.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+import model.Author
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +27,7 @@ fun EditMessageDialogView(
     val theme = LocalDroidMasterTheme.current
 
     // Inicializa o campo de edição com o conteúdo original.
-    var editedText by remember(message) {
+    var editedText by rememberSaveable(message.order, message.text) {
         mutableStateOf(message.text)
     }
 
@@ -32,7 +37,7 @@ fun EditMessageDialogView(
 
     // Só permite enviar mensagens válidas e efetivamente alteradas.
     val canSend = editedText.isNotBlank() &&
-            editedText.trim() != message.text
+            editedText.trim() != message.text.trim()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -41,7 +46,7 @@ fun EditMessageDialogView(
 
         title = {
             Text(
-                text = "Editar mensagem",
+                text = stringResource(R.string.message_edit),
                 color = theme.colors.textColor,
                 fontWeight = FontWeight.Bold
             )
@@ -79,14 +84,13 @@ fun EditMessageDialogView(
 
                 // Informa o utilizador sobre as consequências da edição.
                 Text(
-                    text = "As mensagens posteriores serão eliminadas " +
-                            "e será gerada uma nova resposta.",
+                    text = stringResource(if (message.role == Author.USER) R.string.message_rewrite_question else R.string.message_rewrite_answer),
                     color = theme.colors.textColor.copy(alpha = 0.7f)
                 )
 
                 if (submitError) {
                     Text(
-                        text = "Não foi possível iniciar a edição.",
+                        text = stringResource(R.string.edit_start_error),
                         color = theme.colors.tertiaryColor
                     )
                 }
@@ -114,7 +118,7 @@ fun EditMessageDialogView(
                     contentColor = theme.colors.backgroundColor
                 )
             ) {
-                Text("Enviar")
+                Text(stringResource(if (message.role == Author.USER) R.string.action_send else R.string.action_save))
             }
         },
 
@@ -127,7 +131,7 @@ fun EditMessageDialogView(
                     contentColor = theme.colors.tertiaryColor
                 )
             ) {
-                Text("Cancelar")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

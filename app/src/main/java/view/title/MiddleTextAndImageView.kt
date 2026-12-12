@@ -1,5 +1,7 @@
 package view.title
 
+import androidx.compose.ui.res.stringResource
+
 import DroidMaster.apps.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +58,7 @@ fun MiddleTextAndImageView(
         )
 
         Text(
-            text = greeting,
+            text = stringResource(greeting),
             fontSize = 26.sp,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,

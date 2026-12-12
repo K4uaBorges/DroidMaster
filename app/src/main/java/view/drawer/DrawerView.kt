@@ -1,6 +1,5 @@
 package view.drawer
 
-import android.R.attr.maxWidth
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -49,11 +48,11 @@ fun DrawerView(
     onTitleScreenClick: () -> Unit,
     conversations: List<Conversation>,
     onConversationClick: (Uuid) -> Unit,
-    onConversationDelete: (Uuid) -> Unit,
-    canDeleteConversation: Boolean,
-    historyError: String?,
+    onRenameConversation: (Uuid, String) -> Unit,
+    onDeleteConversation: (Uuid) -> Unit,
     onNewChatClick: () -> Unit,
     apiKeySettingsViewModel: ApiKeySettingsViewModel,
+    onAboutMeClick: () -> Unit,
     onPaletteChange: (String) -> Unit,
     onAnimationsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationChange: (Int) -> Unit,
@@ -221,13 +220,13 @@ fun DrawerView(
                                     onQueryChange = { query = it },
                                     onTitleScreenClick = onTitleScreenClick,
                                     onConversationClick = onConversationClick,
+                                    onRenameConversation = onRenameConversation,
+                                    onDeleteConversation = onDeleteConversation,
                                     onNewChatClick = onNewChatClick,
                                     onSettingsClick = {
                                         currentScreen = DrawerScreens.SETTINGS
                                     },
-                                    onConversationDelete = onConversationDelete,
-                                    canDeleteConversation = canDeleteConversation,
-                                    historyError = historyError,
+                                    onAboutMeClick = onAboutMeClick,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(12.dp)

@@ -1,6 +1,9 @@
 package apps
 
 import android.os.Bundle
+import android.content.Context
+import android.content.res.Configuration
+import storage.AppLanguage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +15,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import presentation.viewmodel.ChatViewModel
 import presentation.viewmodel.ConversationViewModel
+import presentation.viewmodel.NavigationViewModel
 import presentation.viewmodel.AppearanceSettingsViewModel
 import presentation.viewmodel.ApiKeySettingsViewModel
 import view.app.DroidMasterAppView
@@ -21,6 +25,13 @@ import view.theme.LocalDroidMasterTheme
 
 class MainActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLanguage.saved(newBase)?.let { language ->
+            applyOverrideConfiguration(Configuration().apply { setLocale(language.locale) })
+        }
+    }
+
     private val droidMasterApplication: DroidMasterApplication
         get() = application as DroidMasterApplication
 
@@ -28,21 +39,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val factory = DroidMasterViewModelFactory(droidMasterApplication)
+        val navigationViewModel = ViewModelProvider(this)[NavigationViewModel::class.java]
 
-        val conversationViewModel = ViewModelProvider(this, factory)
-            .get(ConversationViewModel::class.java)
+        val conversationViewModel = ViewModelProvider(this, factory)[ConversationViewModel::class.java]
 
         val chatViewModel = ViewModelProvider(
             this,
             DroidMasterViewModelFactory(droidMasterApplication, conversationViewModel)
-        ).get(ChatViewModel::class.java)
+        )[ChatViewModel::class.java]
             // Precisamos de obter primeiro o responsável pelas conversas para depois construir o responsável pelas mensagens.
 
-        val appearanceViewModel = ViewModelProvider(this, factory)
-            .get(AppearanceSettingsViewModel::class.java)
+        val appearanceViewModel = ViewModelProvider(this, factory)[AppearanceSettingsViewModel::class.java]
 
-        val apiKeySettingsViewModel = ViewModelProvider(this, factory)
-            .get(ApiKeySettingsViewModel::class.java)
+        val apiKeySettingsViewModel = ViewModelProvider(this, factory)[ApiKeySettingsViewModel::class.java]
 
         setContent {
 
@@ -68,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
             DroidMasterThemeProvider(theme) {
                 DroidMasterAppView(
+                    navigationViewModel = navigationViewModel,
                     chatViewModel = chatViewModel,
                     conversationViewModel = conversationViewModel,
                     apiKeySettingsViewModel = apiKeySettingsViewModel,

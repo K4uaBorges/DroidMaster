@@ -15,8 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import domain.usecase.ShareConversationUseCase
+import utis.shared.usecase.ShareConversationUseCase
 import kotlin.uuid.Uuid
 import model.Author
 import model.Message
@@ -33,26 +32,15 @@ fun ActiveChatScreenView(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val theme = LocalDroidMasterTheme.current
     val state = viewModel.screenState
     val visibleMessages = rememberPresentedMessages(
         messages = state.messages,
         streamingMessage = state.streamingMessage,
-        error = state.error,
+        waitingForResponse = state.isSending && state.streamingMessage == null,
         isGenerationCancelled = state.isGenerationCancelled,
         interruptedMessage = state.interruptedMessage
     )
-
-    val lastMessage = visibleMessages.lastOrNull()
-    val isThinking =
-        state.isSending &&
-        !state.isGenerationCancelled &&
-        state.error == null &&
-        state.streamingMessage == null &&
-        lastMessage != null &&
-        lastMessage.role == Author.USER &&
-        state.waitingForResponseConversationId == lastMessage.conversationId
-
+    val theme = LocalDroidMasterTheme.current
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentColor = theme.colors.textColor,
@@ -62,13 +50,12 @@ fun ActiveChatScreenView(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 ChatMessagesView(
                     conversation = visibleMessages,
+                    actionableCount = if (state.isSending) 0 else state.messages.size,
+                    onEdit = { message, text -> viewModel.editMessage(message, text) != null },
+                    onDelete = { viewModel.deleteMensage(it) },
                     modifier = Modifier.fillMaxSize(),
                     isGenerationCancelled = state.isGenerationCancelled,
-                    isThinking = isThinking,
-                    canEditMessages = !state.isSending && !viewModel.isDeletingConversation,
-                    onEditMessage = { message, newText ->
-                        viewModel.editMessage(message, newText) != null
-                    }
+                    isThinking = state.isSending && state.streamingMessage == null && !state.isGenerationCancelled
                 )
                 ChatTopFloatingActionsView(
                     onMenuClick = onHistoryClick,
@@ -76,40 +63,22 @@ fun ActiveChatScreenView(
                     sharedController = sharedController
                 )
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-            ) {
-
-                // Apresenta o aviso de erro acima do campo de escrita.
+            Column(Modifier.fillMaxWidth().imePadding()) {
                 state.error?.let { error ->
-
                     ChatErrorView(
-                        message = error,
-                        canRetry = !state.isSending &&
-                                !viewModel.isTemporaryChat &&
-                                conversationId != null &&
-                                state.messages.lastOrNull()?.role == Author.USER,
-                        onRetry = {
-                            viewModel.retryResponse()
-                        },
+                        message = error.resolve(),
+                        onRetry = { viewModel.retryResponse() },
                         onSettingsClick = onSettingsClick,
-                        modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 8.dp
-                        )
+                        canRetry = !viewModel.isTemporaryChat && !state.isSending && state.messages.lastOrNull()?.role == Author.USER,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
-
                 ChatInputView(
                     value = state.messageText,
                     onValueChange = viewModel::changeMessageText,
                     onSend = { viewModel.sendMessage() },
                     onStop = { viewModel.cancelGeneration() },
-                    isGenerating =
-                        state.isSending &&
-                        !state.isGenerationCancelled,
+                    isGenerating = state.isSending && !state.isGenerationCancelled,
                     enabled = !state.isSending
                 )
             }
@@ -121,31 +90,21 @@ fun ActiveChatScreenView(
 private fun rememberPresentedMessages(
     messages: List<Message>,
     streamingMessage: Message?,
-    error: String?,
+    waitingForResponse: Boolean,
     isGenerationCancelled: Boolean,
     interruptedMessage: Message?
 ): List<Message> {
     val lastUserMessage = messages.lastOrNull { it.role == Author.USER }
-    var lastPartial by remember(lastUserMessage?.conversationId, lastUserMessage?.order) {
+    var lastPartial by remember(lastUserMessage) {
         mutableStateOf<Message?>(null)
     }
-
-    // Mantém a resposta parcial quando a geração é interrompida.
-    val pendingMessage = if (isGenerationCancelled || error != null) {
-
-        interruptedMessage?.takeIf {
-            lastUserMessage?.conversationId == it.conversationId &&
-                    lastUserMessage.order + 1 == it.order
-        }
-
-    } else {
-
+    val pendingMessage = if (isGenerationCancelled) interruptedMessage else {
         streamingMessage ?: lastPartial?.takeIf {
-            lastUserMessage?.conversationId == it.conversationId &&
-                    lastUserMessage.order + 1 == it.order
+            !waitingForResponse &&
+                lastUserMessage?.conversationId == it.conversationId &&
+                lastUserMessage.order + 1 == it.order
         }
     }
-
     val isPending = pendingMessage != null && messages.none {
         it.conversationId == pendingMessage.conversationId && it.order == pendingMessage.order
     }

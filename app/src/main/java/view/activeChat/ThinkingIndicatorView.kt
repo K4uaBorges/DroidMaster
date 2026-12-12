@@ -1,5 +1,8 @@
 package view.activeChat
 
+import DroidMaster.apps.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -31,7 +34,7 @@ fun ThinkingIndicatorView(
     if (!theme.animations.isEnabled) {
 
         BasicText(
-            text = "A pensar...",
+            text = stringResource(R.string.chat_thinking),
             modifier = modifier,
             style = TextStyle(
                 color = normalColor,
@@ -83,7 +86,7 @@ fun ThinkingIndicatorView(
     )
 
     BasicText(
-        text = "A pensar...",
+        text = stringResource(R.string.chat_thinking),
         modifier = modifier.onSizeChanged {
             textWidth = it.width
         },

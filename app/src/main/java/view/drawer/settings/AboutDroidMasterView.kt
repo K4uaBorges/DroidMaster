@@ -1,5 +1,9 @@
 package view.drawer.settings
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,7 +33,7 @@ fun AboutDroidMasterView(
     ) {
 
         SettingsHeaderView(
-            title = "About DroidMaster",
+            title = stringResource(R.string.about_app),
             onBack = onBack
         )
 
@@ -41,39 +45,36 @@ fun AboutDroidMasterView(
 
             item {
                 AboutSectionView(
-                    title = "Sobre a aplicação",
-                    description = "O DroidMaster é um assistente de " +
-                            "inteligência artificial desenvolvido para " +
-                            "apoiar a aprendizagem, a programação e " +
-                            "a resolução de problemas."
+                    title = stringResource(R.string.about_application),
+                    description = stringResource(R.string.about_description)
                 )
             }
 
             item {
-                SettingsSectionView(title = "Tecnologias") {
+                SettingsSectionView(title = stringResource(R.string.about_technologies)) {
 
                     SettingsRowView(
-                        title = "Kotlin",
+                        title = stringResource(R.string.tech_kotlin),
                         icon = Icons.Default.Code
                     )
 
                     SettingsRowView(
-                        title = "Jetpack Compose",
+                        title = stringResource(R.string.tech_compose),
                         icon = Icons.Default.PhoneAndroid
                     )
 
                     SettingsRowView(
-                        title = "Google Gemini",
+                        title = stringResource(R.string.tech_gemini),
                         icon = Icons.Default.AutoAwesome
                     )
 
                     SettingsRowView(
-                        title = "Room & DataStore",
+                        title = stringResource(R.string.tech_storage),
                         icon = Icons.Default.Storage
                     )
 
                     SettingsRowView(
-                        title = "Ktor",
+                        title = stringResource(R.string.tech_ktor),
                         icon = Icons.Default.Language
                     )
                 }
@@ -81,43 +82,29 @@ fun AboutDroidMasterView(
 
             item {
                 AboutSectionView(
-                    title = "Arquitetura",
-                    description = "A aplicação está organizada em " +
-                            "interfaces, controladores, modelos, " +
-                            "repositórios e serviços. Utiliza Coroutines " +
-                            "e Flow para gerir operações assíncronas " +
-                            "e atualizar a interface."
+                    title = stringResource(R.string.about_architecture),
+                    description = stringResource(R.string.about_architecture_body)
                 )
             }
 
             item {
                 AboutSectionView(
-                    title = "Inteligência Artificial",
-                    description = "Integração com a API REST do Gemini, " +
-                            "com geração progressiva de respostas, " +
-                            "contexto de conversação, títulos inteligentes " +
-                            "e suporte para Markdown e LaTeX."
+                    title = stringResource(R.string.about_ai),
+                    description = stringResource(R.string.about_ai_body)
                 )
             }
 
             item {
                 AboutSectionView(
-                    title = "Segurança e privacidade",
-                    description = "A chave API é cifrada através de " +
-                            "AES-GCM, utilizando o Android Keystore. " +
-                            "O histórico é armazenado localmente em Room. " +
-                            "As conversas temporárias não são guardadas " +
-                            "no histórico local. Os pedidos de geração " +
-                            "são enviados ao Gemini."
+                    title = stringResource(R.string.about_privacy),
+                    description = stringResource(R.string.about_privacy_body)
                 )
             }
 
             item {
                 AboutSectionView(
-                    title = "Projeto académico",
-                    description = "Programação em Dispositivos Móveis\n" +
-                            "ISEL · 2026-SI\n" +
-                            "Versão 1.0"
+                    title = stringResource(R.string.about_academic),
+                    description = stringResource(R.string.about_academic_body)
                 )
             }
 

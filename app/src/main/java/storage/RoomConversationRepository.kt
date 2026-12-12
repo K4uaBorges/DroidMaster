@@ -63,51 +63,26 @@ class RoomConversationRepository(private val database: AppDatabase) : Conversati
     override suspend fun deleteConversation(conversationId: Uuid) =
         conversationDao.deleteById(conversationId.toString())
 
-    override suspend fun updateTitle(conversationId: Uuid, title: String) {
+    override suspend fun deleteMessage(conversationId: Uuid, order: Long) =
+        messageDao.deleteMessage(conversationId.toString(), order)
+
+    override suspend fun editMessage(conversationId: Uuid, order: Long, text: String): List<Message> {
+        require(text.isNotBlank())
+        val id = conversationId.toString()
+        return database.withTransaction {
+            check(messageDao.updateText(id, order, text.trim()) == 1) { "Mensagem inexistente." }
+            messageDao.deleteAfter(id, order)
+            messageDao.getByConversationId(id).map { it.toModel() }
+        }
+    }
+
+    override suspend fun updateTitle(conversationId: Uuid, title: String, expectedTitle: String?) {
 
         require(title.isNotBlank()) {
             "O título não pode estar vazio"
         }
 
-        conversationDao.updateTitle(id = conversationId.toString(), title = title.trim())
-    }
-
-    // Atualiza uma mensagem e elimina as interações posteriores numa única transação da base de dados.
-    override suspend fun editUserMessage(
-        conversationId: Uuid,
-        order: Long,
-        text: String
-    ): List<Message> {
-
-        val content = text.trim()
-        require(content.isNotEmpty()) { " A mensagem não pode estar vazia."}
-
-        return database.withTransaction {
-            // Atualiza a mensagem original.
-            val updated = messageDao.updateUserMessage(
-                conversationId.toString(),
-                order,
-                content
-            )
-
-            // Garante que foi encontrada uma mensagem válida.
-            require(updated == 1) {
-                "A mensagem não existe ou não pode ser editada."
-            }
-
-            // Elimina as mensagens que deixaram de ser válidas.
-            messageDao.deleteMessagesAfter(
-                conversationId.toString(),
-                order
-            )
-
-            // Devolve o histórico atualizado da conversa.
-            messageDao.getByConversationId(
-                conversationId.toString()
-            ).map {
-                it.toModel()
-            }
-        }
+        conversationDao.updateTitle(conversationId.toString(), title.trim(), expectedTitle)
     }
 }
 

@@ -1,5 +1,9 @@
 package view.drawer.settings
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -78,7 +82,7 @@ fun SettingsPaletteView(
     ) {
 
         SettingsHeaderView(
-            title = "Paletas de Cores",
+            title = stringResource(R.string.palettes_title),
             onBack = onBack
         )
 
@@ -87,7 +91,7 @@ fun SettingsPaletteView(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             PaletteOptionView(
-                name = "Original",
+                name = stringResource(R.string.palette_original),
                 colors = DroidMasterPalettes.main,
                 selected = theme.colors == DroidMasterPalettes.main,
                 onClick = { onPaletteChange("main") },
@@ -95,7 +99,7 @@ fun SettingsPaletteView(
             )
 
             PaletteOptionView(
-                name = "Ocean",
+                name = stringResource(R.string.palette_ocean),
                 colors = DroidMasterPalettes.ocean,
                 selected = theme.colors == DroidMasterPalettes.ocean,
                 onClick = { onPaletteChange("ocean") },
@@ -108,7 +112,7 @@ fun SettingsPaletteView(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             PaletteOptionView(
-                name = "Forest",
+                name = stringResource(R.string.palette_forest),
                 colors = DroidMasterPalettes.forest,
                 selected = theme.colors == DroidMasterPalettes.forest,
                 onClick = { onPaletteChange("forest") },
@@ -116,7 +120,7 @@ fun SettingsPaletteView(
             )
 
             PaletteOptionView(
-                name = "Dark",
+                name = stringResource(R.string.palette_dark),
                 colors = DroidMasterPalettes.dark,
                 selected = theme.colors == DroidMasterPalettes.dark,
                 onClick = { onPaletteChange("dark") },

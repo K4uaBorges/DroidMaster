@@ -1,5 +1,9 @@
 package view.title
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -38,7 +42,7 @@ fun TitleInputView(
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Escrever a mensagem... ",
+    placeholder: String = stringResource(R.string.chat_input_hint),
     enabled: Boolean = true
 ) {
     val canSend = value.isNotBlank() && enabled
@@ -137,7 +141,7 @@ fun TitleInputView(
                 Icon(
                     imageVector = Icons.Default.ArrowUpward,
                     modifier = Modifier.size(30.dp),
-                    contentDescription = "Enviar Mensagem",
+                    contentDescription = stringResource(R.string.message_send),
                     tint =
                         if (theme.animations.isEnabled)
                             animatedIconColor

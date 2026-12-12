@@ -1,9 +1,11 @@
 package view.title
 
-import android.R.attr.maxHeight
-import android.R.attr.maxWidth
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -84,7 +86,7 @@ fun TitleScreenView(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = "Perguntar ao DroidMaster...",
+                        placeholder = stringResource(R.string.title_input_hint),
                         enabled = !state.isSending
                     )
                     Spacer(Modifier.height(30.dp))
@@ -180,7 +182,7 @@ private fun LandscapeTitleScreenView(
                         horizontal = 16.dp,
                         vertical = 12.dp
                     ),
-                placeholder = "Perguntar ao DroidMaster...",
+                placeholder = stringResource(R.string.title_input_hint),
                 enabled = !state.isSending
             )
 

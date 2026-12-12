@@ -1,5 +1,9 @@
 package presentation.viewmodel
 
+import androidx.annotation.StringRes
+
+import DroidMaster.apps.R
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -12,7 +16,7 @@ import storage.repository.AuthToken
 data class ApiKeySettingsState(
     val hasKey: Boolean? = null,
     val isBusy: Boolean = true,
-    val message: String? = null,
+    @StringRes val message: Int? = null,
     val hasSession: Boolean = false
 )
 
@@ -36,7 +40,7 @@ class ApiKeySettingsViewModel(
             } catch (_: Exception) {
                 _uiState.value = ApiKeySettingsState(
                     isBusy = false,
-                    message = "Não foi possível consultar a chave guardada."
+                    message = R.string.error_key_status
                 )
             }
         }
@@ -44,20 +48,18 @@ class ApiKeySettingsViewModel(
 
     fun save(value: String, recoveryPhrase: String) = mutate {
         keyStore.save(value, recoveryPhrase)
-        "Chave guardada."
+        R.string.key_saved
     }
 
     fun remove() = mutate {
         keyStore.save("")
-        "Chave removida."
+        R.string.key_removed
     }
 
-    fun unlock(recoveryPhrase: String) = mutate {
+    fun unlock(recoveryPhrase: String) = mutate(R.string.error_unlock_key) {
         keyStore.unlock(recoveryPhrase)
-        check(!keyStore.read().isNullOrBlank()) {
-            "Não foi possível desbloquear a chave. Confirma a frase de recuperação."
-        }
-        "Chave desbloqueada neste dispositivo."
+        check(!keyStore.read().isNullOrBlank())
+        R.string.key_unlocked
     }
 
     fun refreshSession() {
@@ -69,7 +71,7 @@ class ApiKeySettingsViewModel(
     private suspend fun hasValidSession(): Boolean =
         runCatching { authToken?.get() != null }.getOrDefault(false)
 
-    private fun mutate(action: suspend () -> String) {
+    private fun mutate(@StringRes failure: Int = R.string.error_update_key, action: suspend () -> Int) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isBusy = true, message = null)
             try {
@@ -82,12 +84,10 @@ class ApiKeySettingsViewModel(
                 )
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    hasKey = keyStore.hasKey(),
                     isBusy = false,
-                    message = error.message ?: "Não foi possível alterar a chave.",
-                    hasSession = hasValidSession()
+                    message = failure
                 )
             }
         }

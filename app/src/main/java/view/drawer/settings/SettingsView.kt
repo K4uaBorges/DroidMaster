@@ -1,5 +1,7 @@
 package view.drawer.settings
 
+import androidx.compose.ui.res.stringResource
+
 import DroidMaster.apps.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import view.settings.LanguageSelector
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,7 +100,7 @@ fun SettingsView(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar ao Menu",
+                        contentDescription = stringResource(R.string.menu_back),
                         tint = theme.colors.disabledIconColor,
                         modifier = Modifier.size(32.dp)
                     )
@@ -109,7 +112,7 @@ fun SettingsView(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Definições",
+                    text = stringResource(R.string.settings_title),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = theme.colors.textColor
@@ -132,18 +135,18 @@ fun SettingsView(
         ) {
 
             item {
-                SettingsSectionView(title = "Personalização") {
+                SettingsSectionView(title = stringResource(R.string.settings_appearance)) {
 
                     SettingsRowView(
-                        title = "Paleta de cores",
+                        title = stringResource(R.string.palette_title),
                         icon = Icons.Default.Palette,
                         trailingContent = {
                             Text(
                                 text = when (theme.colors) {
-                                    DroidMasterPalettes.ocean -> "Ocean"
-                                    DroidMasterPalettes.forest -> "Forest"
-                                    DroidMasterPalettes.dark -> "Dark"
-                                    else -> "Original"
+                                    DroidMasterPalettes.ocean -> stringResource(R.string.palette_ocean)
+                                    DroidMasterPalettes.forest -> stringResource(R.string.palette_forest)
+                                    DroidMasterPalettes.dark -> stringResource(R.string.palette_dark)
+                                    else -> stringResource(R.string.palette_original)
                                 },
                                 color = theme.colors.tertiaryColor
                             )
@@ -152,7 +155,7 @@ fun SettingsView(
                     )
 
                     SettingsRowView(
-                        title = "Animações",
+                        title = stringResource(R.string.animations_title),
                         icon = Icons.Default.AutoAwesome,
                         trailingContent = {
                             Switch(
@@ -174,7 +177,7 @@ fun SettingsView(
                     )
 
                     SettingsRowView(
-                        title = "Duração das animações",
+                        title = stringResource(R.string.animation_duration),
                         icon = Icons.Default.Schedule,
                         onClick = {
                             showDurationDialog = true
@@ -184,10 +187,10 @@ fun SettingsView(
             }
 
             item {
-                SettingsSectionView(title = "Inteligência Artificial") {
+                SettingsSectionView(title = stringResource(R.string.about_ai)) {
 
                     SettingsRowView(
-                        title = "Chave API Gemini",
+                        title = stringResource(R.string.gemini_key),
                         icon = Icons.Default.VpnKey,
                         onClick = onGeminiKeyClick
                     )
@@ -195,16 +198,16 @@ fun SettingsView(
             }
 
             item {
-                SettingsSectionView(title = "Sobre") {
+                SettingsSectionView(title = stringResource(R.string.about_label)) {
 
                     SettingsRowView(
-                        title = "About DroidMaster",
+                        title = stringResource(R.string.about_app),
                         icon = Icons.Default.Info,
                         onClick = onAboutDroidMasterClick
                     )
 
                     SettingsRowView(
-                        title = "About Us",
+                        title = stringResource(R.string.about_team),
                         icon = Icons.Default.Person,
                         onClick = onAboutUsClick
                     )
@@ -213,6 +216,8 @@ fun SettingsView(
 
             // ADICIONAR NO FINAL O FOOTERVIEW.
         }
+
+        LanguageSelector(Modifier.align(Alignment.Start))
 
         if (showDurationDialog) {
 
@@ -225,7 +230,7 @@ fun SettingsView(
 
                 title = {
                     Text(
-                        text = "Duração das animações",
+                        text = stringResource(R.string.animation_duration),
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -270,7 +275,7 @@ fun SettingsView(
                                 )
 
                                 Text(
-                                    text = "$duration ms",
+                                    text = stringResource(R.string.duration_ms, duration),
                                     color = theme.colors.textColor
                                 )
                             }
@@ -285,7 +290,7 @@ fun SettingsView(
                         }
                     ) {
                         Text(
-                            text = "Fechar",
+                            text = stringResource(R.string.action_close),
                             color = theme.colors.tertiaryColor
                         )
                     }
