@@ -84,44 +84,6 @@ class RoomConversationRepository(private val database: AppDatabase) : Conversati
 
         conversationDao.updateTitle(conversationId.toString(), title.trim(), expectedTitle)
     }
-
-    // Atualiza uma mensagem e elimina as interações posteriores numa única transação da base de dados.
-    override suspend fun editUserMessage(
-        conversationId: Uuid,
-        order: Long,
-        text: String
-    ): List<Message> {
-
-        val content = text.trim()
-        require(content.isNotEmpty()) { " A mensagem não pode estar vazia."}
-
-        return database.withTransaction {
-            // Atualiza a mensagem original.
-            val updated = messageDao.updateUserMessage(
-                conversationId.toString(),
-                order,
-                content
-            )
-
-            // Garante que foi encontrada uma mensagem válida.
-            require(updated == 1) {
-                "A mensagem não existe ou não pode ser editada."
-            }
-
-            // Elimina as mensagens que deixaram de ser válidas.
-            messageDao.deleteMessagesAfter(
-                conversationId.toString(),
-                order
-            )
-
-            // Devolve o histórico atualizado da conversa.
-            messageDao.getByConversationId(
-                conversationId.toString()
-            ).map {
-                it.toModel()
-            }
-        }
-    }
 }
 
 private fun ConversationEntity.toModel() = Conversation(Uuid.parse(id), title, createdAt)

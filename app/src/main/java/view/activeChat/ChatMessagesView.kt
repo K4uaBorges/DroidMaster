@@ -1,5 +1,9 @@
 package view.activeChat
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -32,24 +36,19 @@ fun ChatMessagesView(
     onEdit: (Message, String) -> Unit,
     onDelete: (Message) -> Unit,
     modifier: Modifier = Modifier,
-    isGenerationCancelled: Boolean = false,
-    isThinking: Boolean = false,
-    canEditMessages: Boolean = false,
-    onEditMessage: (Message, String) -> Boolean = { _, _ -> false }
+    isGenerationCancelled: Boolean = false
 ) {
 
     val theme = LocalDroidMasterTheme.current
+
     val listState = rememberLazyListState()
 
-
-    // Desloca a lista apenas quando existe uma nova mensagem.
-    LaunchedEffect(latestMessageKey) {
-        if(
-            latestMessageKey != null &&
-            latestMessageKey != lastScrolledMessage
-        ) {
+    LaunchedEffect(
+        conversation.lastOrNull()?.conversationId,
+        conversation.lastOrNull()?.order
+    ) {
+        if(conversation.isNotEmpty()) {
             listState.animateScrollToItem(0)
-            lastScrolledMessage = latestMessageKey
         }
     }
 
@@ -94,30 +93,16 @@ fun ChatMessagesView(
 
         item(key = "chat-end") {
 
-                isGenerationCancelled -> {
-
-                    Text(
-                        text = stringResource(R.string.generation_interrupted),
-                        color = theme.colors.tertiaryColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
-
-                isThinking -> {
-
-                    ThinkingIndicatorView(
-                        modifier = Modifier.padding(
-                            horizontal = 4.dp,
-                            vertical = 12.dp
-                        )
-                    )
-                }
-
-                else -> {
-                    Spacer(modifier = Modifier.height(1.dp))
-                }
+            if (isGenerationCancelled) {
+                Text(
+                    text = stringResource(R.string.generation_interrupted),
+                    color = theme.colors.tertiaryColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -128,10 +113,6 @@ fun ChatMessagesView(
             }
         ) { index, message ->
 
-            // Identifica inequivocamente a mensagem.
-            val messageKey = "${message.conversationId}:${message.order}"
-            val canEdit = canEditMessages && message.role == Author.USER
-
             MessageView(
                 message = message,
                 actionsEnabled = conversation.lastIndex - index < actionableCount,
@@ -139,43 +120,7 @@ fun ChatMessagesView(
                 onDelete = { onDelete(message) },
                 showFullDate = showDayBubble[
                     conversation.lastIndex - index
-                ],
-                onLongClick = if (canEdit) {
-                    {
-                        // Alterna a visibilidade do botão de edição.
-                        selectedMessageKey =
-                            if (selectedMessageKey == messageKey) {
-                                null
-                            } else {
-                                messageKey
-                            }
-                    }
-                } else {
-                    null
-                },
-                showEditButton = canEdit &&
-                        selectedMessageKey == messageKey,
-                onEditClick = {
-                    editingMessage = message
-                }
-            )
-        }
-    }
-
-    // Apresenta a janela da mensagem selecionada para edição.
-    editingMessage?.let { message ->
-
-        if (canEditMessages && message in conversation) {
-
-            EditMessageDialogView(
-                message = message,
-                onDismiss = {
-                    editingMessage = null
-                    selectedMessageKey = null
-                },
-                onConfirm = { newText ->
-                    onEditMessage(message, newText)
-                }
+                ]
             )
         }
     }

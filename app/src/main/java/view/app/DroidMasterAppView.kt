@@ -5,15 +5,20 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import domain.usecase.ShareConversationUseCase
+import utis.shared.usecase.ShareConversationUseCase
 import presentation.viewmodel.ChatViewModel
 import presentation.viewmodel.ConversationViewModel
+import presentation.viewmodel.NavigationViewModel
 import view.about.AboutMeScreen
 import view.activeChat.ActiveChatScreenView
 import view.drawer.DrawerView
@@ -23,6 +28,7 @@ import view.title.TitleScreenView
 
 @Composable
 fun DroidMasterAppView(
+    navigationViewModel: NavigationViewModel,
     chatViewModel: ChatViewModel,
     conversationViewModel: ConversationViewModel,
     sharedConversation: ShareConversationUseCase,
@@ -75,7 +81,6 @@ fun DroidMasterAppView(
                     TitleScreenView(
                         viewModel = chatViewModel,
                         onMenuClick = {
-                            drawerStartScreen = DrawerScreens.MENU
                             isMenuOpen = true
                         },
                         onStartChatClick = {
@@ -90,13 +95,21 @@ fun DroidMasterAppView(
                         conversationId = conversationViewModel.screenState.currentConversationId,
                         sharedController = sharedConversation,
                         onHistoryClick = {
-                            drawerStartScreen = DrawerScreens.MENU
                             isMenuOpen = true
                         },
                         onSettingsClick = {
-                            drawerStartScreen = DrawerScreens.SETTINGS
-                            isMenuOpen = true
+                            navigationViewModel.navigateTo(Screen.SETTINGS)
                         }
+                    )
+                }
+
+                Screen.SETTINGS -> {
+                    SettingsScreen(apiKeySettingsViewModel, navigationViewModel::goBack)
+                }
+
+                Screen.ABOUT -> {
+                    AboutMeScreen(
+                        onBackClick = navigationViewModel::goBack
                     )
                 }
             }
@@ -114,14 +127,6 @@ fun DroidMasterAppView(
                     navigationViewModel.navigateTo(Screen.ACTIVE_CHAT)
                     isMenuOpen = false
                 },
-                onConversationDelete = { conversationId ->
-                    chatViewModel.deleteConversation(conversationId)
-                },
-                canDeleteConversation =
-                    !chatViewModel.screenState.isSending &&
-                    !chatViewModel.isDeletingConversation
-                ,
-                historyError = conversationViewModel.screenState.error,
                 onNewChatClick = {
                     navigationViewModel.navigateTo(Screen.TITLE)
                     isMenuOpen = false
@@ -139,8 +144,7 @@ fun DroidMasterAppView(
                 },
                 onPaletteChange = onPaletteChange,
                 onAnimationsEnabledChange = onAnimationsEnabledChange,
-                onAnimationDurationChange = onAnimationsDurationChange,
-                initialScreen = drawerStartScreen
+                onAnimationDurationChange = onAnimationsDurationChange
             )
         }
     }

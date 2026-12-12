@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import DroidMaster.apps.R
+import androidx.test.platform.app.InstrumentationRegistry
 import model.Author
 import model.Message
 import org.junit.Assert.*
@@ -19,6 +21,8 @@ class MessageEditingTest {
 
     @get:Rule               // Permite testar diretamente o ChatMessagesView, isolando a interface da Room e do Gemini.
     val composeRule = createComposeRule()
+
+    private fun label(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     // Mensagem utilizada para testar a interface.
     private val message = Message(
@@ -39,30 +43,30 @@ class MessageEditingTest {
             ChatMessagesView(
                 conversation = listOf(message),
                 modifier = Modifier.fillMaxSize(),
-                canEditMessages = true,
-                onEditMessage = { original, newText ->
+                actionableCount = 1,
+                onDelete = {},
+                onEdit = { original, newText ->
                     submittedMessage = original
                     submittedText = newText
-                    true
                 }
             )
         }
 
         // O botão não deve estar inicialmente visível.
         composeRule
-            .onNodeWithContentDescription("Editar mensagem")
+            .onNodeWithText(label(R.string.action_edit))
             .assertDoesNotExist()
 
         // Simula um toque prolongado na mensagem.
         composeRule
             .onNodeWithText("Pergunta original")
             .performTouchInput {
-                longClick()
+                longClick(durationMillis = 2_000L)
             }
 
         // Abre a janela de edição.
         composeRule
-            .onNodeWithContentDescription("Editar mensagem")
+            .onNodeWithText(label(R.string.action_edit))
             .assertIsDisplayed()
             .performClick()
 
@@ -73,7 +77,7 @@ class MessageEditingTest {
 
         // Confirma a edição.
         composeRule
-            .onNodeWithText("Enviar")
+            .onNodeWithText(label(R.string.action_save))
             .performClick()
 
         // Confirma os dados encaminhados para o ViewModel.
@@ -93,10 +97,10 @@ class MessageEditingTest {
             ChatMessagesView(
                 conversation = listOf(message),
                 modifier = Modifier.fillMaxSize(),
-                canEditMessages = true,
-                onEditMessage = { _, _ ->
+                actionableCount = 1,
+                onDelete = {},
+                onEdit = { _, _ ->
                     submitted = true
-                    true
                 }
             )
         }
@@ -104,11 +108,11 @@ class MessageEditingTest {
         composeRule
             .onNodeWithText("Pergunta original")
             .performTouchInput {
-                longClick()
+                longClick(durationMillis = 2_000L)
             }
 
         composeRule
-            .onNodeWithContentDescription("Editar mensagem")
+            .onNodeWithText(label(R.string.action_edit))
             .performClick()
 
         composeRule
@@ -117,7 +121,7 @@ class MessageEditingTest {
 
         // Cancela a edição.
         composeRule
-            .onNodeWithText("Cancelar")
+            .onNodeWithText(label(R.string.action_cancel))
             .performClick()
 
         composeRule

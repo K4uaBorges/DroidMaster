@@ -52,6 +52,7 @@ fun DrawerView(
     onDeleteConversation: (Uuid) -> Unit,
     onNewChatClick: () -> Unit,
     apiKeySettingsViewModel: ApiKeySettingsViewModel,
+    onAboutMeClick: () -> Unit,
     onPaletteChange: (String) -> Unit,
     onAnimationsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationChange: (Int) -> Unit,
@@ -225,9 +226,7 @@ fun DrawerView(
                                     onSettingsClick = {
                                         currentScreen = DrawerScreens.SETTINGS
                                     },
-                                    onConversationDelete = onConversationDelete,
-                                    canDeleteConversation = canDeleteConversation,
-                                    historyError = historyError,
+                                    onAboutMeClick = onAboutMeClick,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(12.dp)

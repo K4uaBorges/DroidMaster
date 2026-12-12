@@ -39,11 +39,11 @@ interface MessageDao {
     ): List<MessageEntity>
 
     @Query("""
-        SELECT * FROM messages
-        WHERE conversationId = :conversationId
-        ORDER BY messageOrder ASC
-        LIMIT :limit OFFSET :offset
-    """)
+    SELECT * FROM messages
+    WHERE conversationId = :conversationId
+    ORDER BY messageOrder ASC
+    LIMIT :limit OFFSET :offset
+""")
     suspend fun getMessagesPage(
         conversationId: String,
         limit: Int,
@@ -52,29 +52,4 @@ interface MessageDao {
 
     @Query("SELECT COALESCE(MAX(messageOrder), 0) FROM messages WHERE conversationId = :conversationId")
     suspend fun lastOrder(conversationId: String): Long
-
-    // Atualiza o conteúdo de uma mensagem enviada pelo utilizador. (Conversation Rewrite).
-    @Query("""
-        UPDATE messages
-        SET text = :text
-        WHERE conversationId = :conversationId
-        AND messageOrder = :order
-        AND role = 'USER'
-    """)
-    suspend fun updateUserMessage(
-        conversationId: String,
-        order: Long,
-        text: String
-    ): Int
-
-    // Elimina todas as mensagens posteriores à mensagem editada. (Conversation Rewrite).
-    @Query("""
-        DELETE FROM messages
-        WHERE conversationId = :conversationId
-        AND messageOrder > :order
-    """)
-    suspend fun deleteMessagesAfter(
-        conversationId: String,
-        order: Long
-    )
 }

@@ -251,7 +251,7 @@ class RoomConversationRepositoryTest {
         )
 
         // Edita a segunda pergunta.
-        val updated = repository.editUserMessage(
+        val updated = repository.editMessage(
             id,
             3L,
             "Pergunta alterada"

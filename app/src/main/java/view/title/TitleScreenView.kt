@@ -1,5 +1,7 @@
 package view.title
 
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import DroidMaster.apps.R
 
 import androidx.compose.ui.res.stringResource
@@ -64,40 +66,6 @@ fun TitleScreenView(
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = (-50).dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                MiddleTextAndImageView()
-                Spacer(Modifier.height(40.dp))
-                TitleInputView(
-                    value = state.messageText,
-                    onValueChange = viewModel::changeMessageText,
-                    onSend = {
-                        if (state.messageText.isNotBlank() && !state.isSending) {
-                            viewModel.sendMessage()
-                            onStartChatClick()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = stringResource(R.string.title_input_hint),
-                    enabled = !state.isSending
-                )
-                Spacer(Modifier.height(30.dp))
-                SuggestedTopicsView(
-                    onSuggestedTopicClick = { prompt ->
-                        if (!state.isSending) {
-                            viewModel.changeMessageText(prompt)
-                            if (viewModel.sendMessage() != null) onStartChatClick()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
                 Column(
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -118,7 +86,7 @@ fun TitleScreenView(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = "Perguntar ao DroidMaster...",
+                        placeholder = stringResource(R.string.title_input_hint),
                         enabled = !state.isSending
                     )
                     Spacer(Modifier.height(30.dp))
@@ -214,7 +182,7 @@ private fun LandscapeTitleScreenView(
                         horizontal = 16.dp,
                         vertical = 12.dp
                     ),
-                placeholder = "Perguntar ao DroidMaster...",
+                placeholder = stringResource(R.string.title_input_hint),
                 enabled = !state.isSending
             )
 
