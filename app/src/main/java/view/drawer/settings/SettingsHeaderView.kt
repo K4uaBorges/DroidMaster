@@ -1,5 +1,9 @@
 package view.drawer.settings
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -40,7 +44,7 @@ fun SettingsHeaderView(
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Voltar",
+                    contentDescription = stringResource(R.string.action_back),
                     tint = theme.colors.disabledIconColor,
                     modifier = Modifier.size(32.dp)
                 )

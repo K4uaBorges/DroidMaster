@@ -1,5 +1,9 @@
 package view.share
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
@@ -11,7 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import android.widget.Toast
-import domain.usecase.ShareConversationUseCase
+import utis.shared.usecase.ShareConversationUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import model.Shared
@@ -45,7 +49,7 @@ fun SharedButton(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
-                    Toast.makeText(context, "Não foi possível guardar a conversa.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, R.string.error_save_conversation, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -64,16 +68,22 @@ fun SharedButton(
                         } catch (error: CancellationException) {
                             throw error
                         } catch (_: Exception) {
-                            Toast.makeText(context, "Não foi possível partilhar a conversa.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, R.string.error_share_conversation, Toast.LENGTH_LONG).show()
                         }
                     }
                 }
 
                 is Shared.File -> {
 
-                    createFileLauncher.launch(
-                        "conversation_$conversationId.md"
-                    )
+                    scope.launch {
+                        try {
+                            createFileLauncher.launch(controller.markdownFileName(conversationId))
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            Toast.makeText(context, R.string.error_save_conversation, Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }
             }
         }
@@ -82,7 +92,7 @@ fun SharedButton(
         Icon(
             imageVector = Icons.Default.Share,
             modifier = modifier,
-            contentDescription = "Partilhar conversa",
+            contentDescription = stringResource(R.string.share_conversation),
             tint = theme.colors.disabledIconColor
         )
     }

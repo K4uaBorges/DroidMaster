@@ -1,11 +1,11 @@
 package view.drawer.menu
 
+import androidx.compose.ui.res.stringResource
+
 import DroidMaster.apps.R
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,6 +32,7 @@ import view.theme.LocalDroidMasterTheme
 fun MenuActionsView(
     onNewChatClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onAboutMeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -59,7 +60,7 @@ fun MenuActionsView(
 
                 Icon(
                     painter = painterResource(R.drawable.edit_square),
-                    contentDescription = "Nova Conversa",
+                    contentDescription = stringResource(R.string.conversation_new),
                     tint = theme.colors.secondaryColor,
                     modifier = Modifier.size(32.dp)
                 )
@@ -69,7 +70,7 @@ fun MenuActionsView(
                 )
 
                 Text(
-                    text = "Chat",
+                    text = stringResource(R.string.chat_title),
                     color = theme.colors.secondaryColor,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
@@ -77,26 +78,39 @@ fun MenuActionsView(
             }
         }
 
-        // Botão circular para aceder às definições da aplicação.
         Surface(
-            onClick = onSettingsClick,
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.height(56.dp),
             shape = RoundedCornerShape(28.dp),
-            color = theme.colors.secondaryColor,
-            shadowElevation = 4.dp
+            color = theme.colors.secondaryColor
         ) {
-
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
 
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Definições",
-                    modifier = Modifier.size(32.dp),
-                    tint = theme.colors.tertiaryColor
-                )
+                IconButton(
+                    onClick = onSettingsClick,
+                    modifier = Modifier.size(50.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.settings_title),
+                        modifier = Modifier.size(32.dp),
+                        tint = theme.colors.tertiaryColor
+                    )
+                }
+
+                IconButton(
+                    onClick = onAboutMeClick,
+                    modifier = Modifier.size(50.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = stringResource(R.string.menu_about_me),
+                        modifier = Modifier.size(32.dp),
+                        tint = theme.colors.tertiaryColor
+                    )
+                }
             }
         }
     }

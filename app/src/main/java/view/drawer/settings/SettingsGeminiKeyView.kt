@@ -1,5 +1,11 @@
 package view.drawer.settings
 
+import model.user.ApiKey
+
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +82,7 @@ fun SettingsGeminiKeyView(
     val hasKey = settingsState.hasKey
     val isBusy = settingsState.isBusy
     var confirmRemoval by remember { mutableStateOf(false) }
-    val message = settingsState.message
+    val message = settingsState.message?.let { stringResource(it) }
 
     fun saveKey(value: String) {
         if (value.isBlank()) apiKeySettingsViewModel.remove()
@@ -97,7 +103,7 @@ fun SettingsGeminiKeyView(
     ) {
 
         SettingsHeaderView(
-            title = "API Gemini",
+            title = stringResource(R.string.gemini_api),
             onBack = onBack
         )
 
@@ -108,7 +114,7 @@ fun SettingsGeminiKeyView(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
 
-            SettingsSectionView(title = "Estado da chave") {
+            SettingsSectionView(title = stringResource(R.string.key_status)) {
 
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -130,10 +136,10 @@ fun SettingsGeminiKeyView(
 
                         Text(
                             text = when {
-                                isBusy -> "A processar..."
-                                hasKey == true -> "Chave configurada"
-                                hasKey == false -> "Chave não configurada"
-                                else -> "Estado indisponível"
+                                isBusy -> stringResource(R.string.key_processing)
+                                hasKey == true -> stringResource(R.string.key_configured)
+                                hasKey == false -> stringResource(R.string.key_missing)
+                                else -> stringResource(R.string.key_status_unknown)
                             },
                             color = theme.colors.textColor,
                             fontSize = 17.sp,
@@ -142,14 +148,14 @@ fun SettingsGeminiKeyView(
                     }
 
                     Text(
-                        text = "A tua chave é guardada de forma cifrada neste dispositivo.",
+                        text = stringResource(R.string.key_storage_info),
                         color = theme.colors.textColor,
                         fontSize = 14.sp
                     )
                 }
             }
 
-            SettingsSectionView(title = "Gerir chave API") {
+            SettingsSectionView(title = stringResource(R.string.key_manage)) {
 
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -160,7 +166,7 @@ fun SettingsGeminiKeyView(
                         state = keyState,
 
                         label = {
-                            Text("Nova chave API Gemini")
+                            Text(stringResource(R.string.key_new))
                         },
 
                         enabled = !isBusy,
@@ -182,9 +188,9 @@ fun SettingsGeminiKeyView(
                                         Icons.Default.Visibility,
 
                                     contentDescription = if (showKey)
-                                        "Ocultar chave"
+                                        stringResource(R.string.key_hide)
                                     else
-                                        "Mostrar chave",
+                                        stringResource(R.string.key_show),
 
                                     tint = theme.colors.tertiaryColor
                                 )
@@ -210,7 +216,7 @@ fun SettingsGeminiKeyView(
                         OutlinedTextField(
                             value = recoveryPhrase,
                             onValueChange = { recoveryPhrase = it },
-                            label = { Text("Frase de recuperação (mínimo 12 caracteres)") },
+                            label = { Text(stringResource(R.string.recovery_hint, ApiKey.MIN_PHRASE_LENGTH)) },
                             enabled = !isBusy,
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
@@ -230,18 +236,18 @@ fun SettingsGeminiKeyView(
                     if (settingsState.hasSession && hasKey == true) {
                         OutlinedButton(
                             onClick = { apiKeySettingsViewModel.unlock(recoveryPhrase) },
-                            enabled = recoveryPhrase.length >= 12 && !isBusy,
+                            enabled = recoveryPhrase.length >= ApiKey.MIN_PHRASE_LENGTH && !isBusy,
                             modifier = Modifier.fillMaxWidth(),
                             border = BorderStroke(1.dp, theme.colors.tertiaryColor)
                         ) {
-                            Text("Desbloquear chave guardada")
+                            Text(stringResource(R.string.key_unlock))
                         }
                     }
 
                     Button(
                         onClick = { saveKey(keyState.text.toString().trim()) },
                         enabled = keyState.text.isNotBlank() &&
-                            (!settingsState.hasSession || recoveryPhrase.length >= 12) &&
+                            (!settingsState.hasSession || recoveryPhrase.length >= ApiKey.MIN_PHRASE_LENGTH) &&
                             !isBusy,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
@@ -249,7 +255,7 @@ fun SettingsGeminiKeyView(
                             contentColor = theme.colors.backgroundColor
                         )
                     ) {
-                        Text("Guardar chave")
+                        Text(stringResource(R.string.key_save))
                     }
 
                     OutlinedButton(
@@ -264,7 +270,7 @@ fun SettingsGeminiKeyView(
                             contentColor = theme.colors.tertiaryColor
                         )
                     ) {
-                        Text("Remover chave")
+                        Text(stringResource(R.string.key_remove))
                     }
 
                     message?.let {
@@ -282,11 +288,10 @@ fun SettingsGeminiKeyView(
     if (confirmRemoval) {
         AlertDialog(
             onDismissRequest = { confirmRemoval = false },
-            title = { Text("Remover chave?") },
+            title = { Text(stringResource(R.string.key_remove_title)) },
             text = {
                 Text(
-                    "Deixas de poder obter respostas do Gemini até " +
-                            "configurares outra chave. O histórico mantém-se."
+                    stringResource(R.string.key_remove_body)
                 )
             },
             confirmButton = {
@@ -297,7 +302,7 @@ fun SettingsGeminiKeyView(
                     }
                 ) {
                     Text(
-                        "Remover",
+                        stringResource(R.string.action_remove),
                         color = theme.colors.tertiaryColor)
                 }
             },
@@ -306,7 +311,7 @@ fun SettingsGeminiKeyView(
                     onClick = { confirmRemoval = false }
                 ) {
                     Text(
-                        "Cancelar",
+                        stringResource(R.string.action_cancel),
                         color = theme.colors.tertiaryColor
                     )
                 }

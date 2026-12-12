@@ -12,6 +12,15 @@ interface MessageDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(message: MessageEntity)
 
+    @Query("UPDATE messages SET text = :text WHERE conversationId = :conversationId AND messageOrder = :order")
+    suspend fun updateText(conversationId: String, order: Long, text: String): Int
+
+    @Query("DELETE FROM messages WHERE conversationId = :conversationId AND messageOrder > :order")
+    suspend fun deleteAfter(conversationId: String, order: Long)
+
+    @Query("DELETE FROM messages WHERE conversationId = :conversationId AND messageOrder = :order")
+    suspend fun deleteMessage(conversationId: String, order: Long)
+
     @Query(
         "SELECT * FROM messages " +
                 "WHERE conversationId = :conversationId " +

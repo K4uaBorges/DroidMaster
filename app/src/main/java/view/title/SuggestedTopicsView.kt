@@ -1,5 +1,11 @@
 package view.title
 
+import androidx.annotation.StringRes
+
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -21,79 +27,79 @@ import androidx.compose.ui.unit.sp
 import view.theme.LocalDroidMasterTheme
 
 data class SuggestedTopic(
-    val title: String,
-    val prompt: String
+    @StringRes val title: Int,
+    @StringRes val prompt: Int
 )
 
 private object SuggestedTopics {
     val list = listOf(
         SuggestedTopic(
-            "Aprender Kotlin",
-            "Explica-me os conceitos principais da linguagem Kotlin."
+            R.string.topic_kotlin,
+            R.string.prompt_kotlin
         ),
         SuggestedTopic(
-            "Ideias de Projetos",
-            "Sugere-me ideias para projetos de programação."
+            R.string.topic_projects,
+            R.string.prompt_projects
         ),
         SuggestedTopic(
-            "Explicar Matéria",
-            "Explica-me o tema que te pergunto na pergunta a seguir, de forma consistente, simples e intuítiva."
+            R.string.topic_explain,
+            R.string.prompt_explain
         ),
         SuggestedTopic(
-            "Organizar Tarefas",
-            "Preciso de ajuda para organizar as tarefas que te apresento na minha próxima mensagem."
+            R.string.topic_organize,
+            R.string.prompt_organize
         ),
         SuggestedTopic(
-            "Resumir Email",
-            "Resume o email que te envio na próxima mensagem."
+            R.string.topic_summarize_email,
+            R.string.prompt_summarize_email
         ),
         SuggestedTopic(
-            "Escrever Texto",
-            "Escreve um texto composto, de escrita humana, e bem estruturado sobre o tema que te envio na próxima mensagem."
+            R.string.topic_write_text,
+            R.string.prompt_write_text
         ),
         SuggestedTopic(
-            "Plano de Estudo",
-            "Cria-me um plano de estudo elaborado sobre o que te envio na próxima mensagem."
+            R.string.topic_study_plan,
+            R.string.prompt_study_plan
         ),
         SuggestedTopic(
-            "Ajuda com Código",
-            "Ajuda-me a entender e, se possível, melhorar o código que envio a seguir."
+            R.string.topic_code,
+            R.string.prompt_code
         ),
         SuggestedTopic(
-            "Aprender Python",
-            "Explica-me os fundamentos da linguagem Python, com exemplos práticos."
+            R.string.topic_python,
+            R.string.prompt_python
         ),
         SuggestedTopic(
-            "Aprender Java",
-            "Ensina-me os principais conceitos da linguagem Java, com exemplos."
+            R.string.topic_java,
+            R.string.prompt_java
         ),
         SuggestedTopic(
-            "Aprender SQL",
-            "Explica-me os fundamentos de SQL e como trabalhar com bases de dados."
+            R.string.topic_sql,
+            R.string.prompt_sql
         ),
         SuggestedTopic(
-            "Desenvolvimento Web",
-            "Explica-me como funciona o desenvolvimento de aplicações Web, desde o frontend até ao backend."
+            R.string.topic_web,
+            R.string.prompt_web
         ),
         SuggestedTopic(
-            "Explicar Git",
-            "Explica-me como utilizar Git e GitHub para gerir projetos de programação."
+            R.string.topic_git,
+            R.string.prompt_git
         ),
         SuggestedTopic(
-            "Explicar Algoritmos",
-            "Explica-me o algoritmo que vou indicar, de forma simples e com exemplos."
+            R.string.topic_algorithms,
+            R.string.prompt_algorithms
         ),
         SuggestedTopic(
-            "Criar Questionário",
-            "Cria um questionário para testar os meus conhecimentos sobre o tema que vou indicar."
+            R.string.topic_quiz,
+            R.string.prompt_quiz
         ),
         SuggestedTopic(
-            "Criar Checklist",
-            "Cria uma lista de verificação organizada para a atividade que vou indicar."
+            R.string.topic_checklist,
+            R.string.prompt_checklist
         ),
         SuggestedTopic(
-            "Escrever Email",
-            "Ajuda-me a escrever um email claro, educado e adequado à situação que vou explicar."
+            R.string.topic_email,
+            R.string.prompt_email
         )
     )
 
@@ -120,10 +126,11 @@ fun SuggestedTopicsView(
         maxItemsInEachRow = 2
     ) {
         topics.forEach { topic ->
+            val prompt = stringResource(topic.prompt)
 
             Surface(
                 onClick = {
-                    onSuggestedTopicClick(topic.prompt)
+                    onSuggestedTopicClick(prompt)
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -139,7 +146,7 @@ fun SuggestedTopicsView(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = topic.title,
+                        text = stringResource(topic.title),
                         color = theme.colors.tertiaryColor,
                         fontSize = 18.sp,
                         maxLines = 2,

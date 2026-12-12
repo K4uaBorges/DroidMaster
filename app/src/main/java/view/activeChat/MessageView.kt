@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -42,6 +43,10 @@ import view.theme.LocalDroidMasterTheme
 @Composable
 fun MessageView(
     message: Message,
+    actionsEnabled: Boolean,
+    onEdit: (String) -> Unit,
+    onDelete: () -> Unit,
+    showFullDate: Boolean = true
     showFullDate: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     showEditButton: Boolean = false,
@@ -49,6 +54,7 @@ fun MessageView(
 ) {
 
     val theme = LocalDroidMasterTheme.current
+    val locale = LocalConfiguration.current.locales[0]
 
     val isUser = message.role == Author.USER
 
@@ -75,9 +81,9 @@ fun MessageView(
             ) {
                 Text(
                     text = if (showFullDate)
-                        formatTime(message.timestamp)
+                        formatTime(message.timestamp, locale)
                     else
-                        formatHour(message.timestamp),
+                        formatHour(message.timestamp, locale),
 
                     color = theme.colors.timeTextColor,
 
@@ -108,34 +114,7 @@ fun MessageView(
             else
                 Arrangement.Start
         ) {
-
-            // Apresenta a opção de edição à esquerda da mensagem.
-            if (isUser && showEditButton) {
-
-                Surface(
-                    onClick = onEditClick,
-                    modifier = Modifier.size(44.dp),
-                    shape = CircleShape,
-                    color = theme.colors.secondaryColor,
-                    shadowElevation = 2.dp
-                ) {
-
-                    Box(
-                        contentAlignment = Alignment.Center
-                    ) {
-
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Editar mensagem",
-                            tint = theme.colors.tertiaryColor,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                Spacer(Modifier.width(8.dp))
-            }
-
+            MessageActions(message, actionsEnabled, onEdit, onDelete) {
             Column(
                 modifier = if (isUser) {
                     Modifier
@@ -284,21 +263,22 @@ fun MessageView(
                     }
                 }
             }
+            }
         }
     }
 }
 
-private fun formatTime(timestamp: Long): String {
+private fun formatTime(timestamp: Long, locale: Locale): String {
     return SimpleDateFormat(
         "EEEE, dd/MM/yyyy · HH:mm",
-        Locale.forLanguageTag("pt-PT")
+        locale
     ).format(Date(timestamp))
         .replaceFirstChar { it.uppercase() }
 }
 
-private fun formatHour(timestamp: Long): String {
+private fun formatHour(timestamp: Long, locale: Locale): String {
     return SimpleDateFormat(
         "HH:mm",
-        Locale.forLanguageTag("pt-PT")
+        locale
     ).format(Date(timestamp))
 }

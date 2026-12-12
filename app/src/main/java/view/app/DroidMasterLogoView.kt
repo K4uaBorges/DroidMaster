@@ -1,5 +1,7 @@
 package view.app
 
+import androidx.compose.ui.res.stringResource
+
 import DroidMaster.apps.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -59,7 +61,7 @@ fun DroidMasterLogoView(
                     painter = painterResource(
                         id = R.drawable.droidmaster_menu
                     ),
-                    contentDescription = "DroidMaster Logo",
+                    contentDescription = stringResource(R.string.app_logo),
                     modifier = Modifier
                         .fillMaxSize()
                         .scale(scaleX = 1.15f, scaleY = 1.05f),

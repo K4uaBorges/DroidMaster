@@ -1,11 +1,13 @@
 package presentation.viewmodel
 
+import DroidMaster.apps.R
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,41 +15,23 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import model.Conversation
 import storage.repository.ConversationRepository
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
 data class ConversationViewState(
     val conversations: List<Conversation> = emptyList(),
     val currentConversationId: Uuid? = null,
-    val error: String? = null
+    val error: UiMessage? = null,
+    val activeConversationDeleted: Boolean = false
 )
 
 class ConversationViewModel(
     private val repository: ConversationRepository,
-    private val scope: CoroutineScope,
-    private val session: SavedStateHandle = SavedStateHandle()      // Ver porque que isto está assim.
+    private val scope: CoroutineScope
 ): ViewModel() {
-
-    companion object {
-        const val SESSION_KEY = "selected_conversation_key"
-    }
-
-
-    private val restoredConversationId = session
-        .get<String>(SESSION_KEY)
-        ?.let { runCatching { Uuid.parse(it) }.getOrNull() }
-            // runCatching permite que a app não encerre inesperadamente caso o identificador seja inválido.
-            // Recupera o identificador da conversa anteriormente selecionada.
-            // Para quando é preciso uma nova reconstrução, tipo o rodar de lado.
-
-    var screenState by mutableStateOf(
-        ConversationViewState(
-            currentConversationId = restoredConversationId
-        )
-    )
+    var screenState by mutableStateOf(ConversationViewState())
         private set
 
-    private val selectedConversation = MutableStateFlow<Uuid?>(restoredConversationId)
+    private val selectedConversation = MutableStateFlow<Uuid?>(null)
     val currentConversationId = selectedConversation.asStateFlow()
     var selectionVersion: Long = 0
         private set
@@ -59,20 +43,15 @@ class ConversationViewModel(
 
     init {
         scope.launch {
-
             repository.conversations
-                .catch { screenState = screenState.copy(error = "Não foi possível carregar as conversas.") }
+                .catch { screenState = screenState.copy(error = UiMessage(R.string.error_load_conversations)) }
                 .collect { conversations ->
-
                     val previousConversations = screenState.conversations
                     screenState = screenState.copy(conversations = conversations, error = null)
                     val selectedId = selectedConversation.value
-                    if (
-                        selectedId != null &&
-                        conversations.none { it.id == selectedId } &&
-                        ( selectionVersion == 0L || previousConversations.any { it.id == selectedId } )
-                    ) {
-                        newConversation()
+                    if (selectedId != null && previousConversations.any { it.id == selectedId } &&
+                        conversations.none { it.id == selectedId }) {
+                        clearSelection(activeConversationDeleted = true)
                     }
                 }
         }
@@ -86,45 +65,46 @@ class ConversationViewModel(
 
     internal fun selectSavedConversation(conversationId: Uuid) {
         selectionVersion++
-        session[SESSION_KEY] = conversationId.toString()
-        screenState = screenState.copy(currentConversationId = conversationId)
+        screenState = screenState.copy(currentConversationId = conversationId, activeConversationDeleted = false)
         selectedConversation.value = conversationId
     }
 
     fun newConversation() {
+        clearSelection(activeConversationDeleted = false)
+    }
+
+    fun clearError() {
+        screenState = screenState.copy(error = null)
+    }
+
+    private fun clearSelection(activeConversationDeleted: Boolean) {
         selectionVersion++
-        session.remove<String>(SESSION_KEY)
-        screenState = screenState.copy(currentConversationId = null)
+        screenState = screenState.copy(currentConversationId = null, activeConversationDeleted = activeConversationDeleted)
         selectedConversation.value = null
     }
 
-    // Elimina uma conversa e atualiza a seleção, caso necessário.
-    suspend fun deleteConversation(conversationId: Uuid): Boolean {
-
-        return try {
-
-            // solicita ao repositório a eliminação da conversa.
-            repository.deleteConversation(conversationId)
-
-            // Limpa a seleção se eliminarmos a conversa atualmente aberta.
-            if (selectedConversation.value == conversationId) {
-                newConversation()
-            }
-
-            true
-
-        } catch (exception: CancellationException) {
-
-            throw exception
-
-        } catch (_: Exception) {
-
-            screenState = screenState.copy(
-                error = "Não foi possível eliminar a conversa."
-            )
-
-            false
+    fun deleteConversation(id: Uuid) = scope.launch {
+        try {
+            repository.deleteConversation(id)
+            if (selectedConversation.value == id) clearSelection(activeConversationDeleted = true)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            screenState = screenState.copy(error = UiMessage(R.string.error_delete_conversation))
         }
-    }                       // Como já temos um observador, assim que retiramos uma conversa na Room,
-                            //  o Flow emite uma lista atualizada.
+    }
+
+    fun updateTitle(id: Uuid, title: String) = scope.launch {
+        if (title.isBlank()) {
+            screenState = screenState.copy(error = UiMessage(R.string.error_empty_title))
+            return@launch
+        }
+        try {
+            repository.updateTitle(id, title.trim())
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            screenState = screenState.copy(error = UiMessage(R.string.error_update_title))
+        }
+    }
 }

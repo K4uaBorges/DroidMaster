@@ -63,13 +63,26 @@ class RoomConversationRepository(private val database: AppDatabase) : Conversati
     override suspend fun deleteConversation(conversationId: Uuid) =
         conversationDao.deleteById(conversationId.toString())
 
-    override suspend fun updateTitle(conversationId: Uuid, title: String) {
+    override suspend fun deleteMessage(conversationId: Uuid, order: Long) =
+        messageDao.deleteMessage(conversationId.toString(), order)
+
+    override suspend fun editMessage(conversationId: Uuid, order: Long, text: String): List<Message> {
+        require(text.isNotBlank())
+        val id = conversationId.toString()
+        return database.withTransaction {
+            check(messageDao.updateText(id, order, text.trim()) == 1) { "Mensagem inexistente." }
+            messageDao.deleteAfter(id, order)
+            messageDao.getByConversationId(id).map { it.toModel() }
+        }
+    }
+
+    override suspend fun updateTitle(conversationId: Uuid, title: String, expectedTitle: String?) {
 
         require(title.isNotBlank()) {
             "O título não pode estar vazio"
         }
 
-        conversationDao.updateTitle(id = conversationId.toString(), title = title.trim())
+        conversationDao.updateTitle(conversationId.toString(), title.trim(), expectedTitle)
     }
 
     // Atualiza uma mensagem e elimina as interações posteriores numa única transação da base de dados.

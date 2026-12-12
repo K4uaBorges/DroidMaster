@@ -1,9 +1,9 @@
 package view.title
 
-import android.R.attr.maxHeight
-import android.R.attr.maxWidth
-import android.content.res.Configuration
-import androidx.compose.foundation.layout.Arrangement
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -64,6 +64,40 @@ fun TitleScreenView(
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
 
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = (-50).dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                MiddleTextAndImageView()
+                Spacer(Modifier.height(40.dp))
+                TitleInputView(
+                    value = state.messageText,
+                    onValueChange = viewModel::changeMessageText,
+                    onSend = {
+                        if (state.messageText.isNotBlank() && !state.isSending) {
+                            viewModel.sendMessage()
+                            onStartChatClick()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = stringResource(R.string.title_input_hint),
+                    enabled = !state.isSending
+                )
+                Spacer(Modifier.height(30.dp))
+                SuggestedTopicsView(
+                    onSuggestedTopicClick = { prompt ->
+                        if (!state.isSending) {
+                            viewModel.changeMessageText(prompt)
+                            if (viewModel.sendMessage() != null) onStartChatClick()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
                 Column(
                     modifier = Modifier
                         .align(Alignment.Center)

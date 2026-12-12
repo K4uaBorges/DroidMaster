@@ -1,22 +1,27 @@
 package view.title
 
+import androidx.annotation.StringRes
+
+import DroidMaster.apps.R
+
 object TitleGreetings {
     val list = listOf(
-        "Como posso ajudar?",
-        "Em que posso ser útil?",
-        "O que vamos explorar hoje?",
-        "Por onde começamos?",
-        "Tens alguma pergunta?",
-        "Vamos aprender algo novo?",
-        "O que gostarias de saber?",
-        "Em que estás a pensar?",
-        "Pronto para começar?",
-        "O que vamos fazer hoje?",
-        "Como posso facilitar o teu dia?",
-        "Vamos transformar ideias em realidade?"
+        R.string.greeting_help,
+        R.string.greeting_assistance,
+        R.string.greeting_explore,
+        R.string.greeting_start,
+        R.string.greeting_question,
+        R.string.greeting_learn,
+        R.string.greeting_know,
+        R.string.greeting_thinking,
+        R.string.greeting_ready,
+        R.string.greeting_today,
+        R.string.greeting_simplify,
+        R.string.greeting_ideas
     )
 
-    fun random(): String {
+    @StringRes
+    fun random(): Int {
         return list.random()
     }
 }

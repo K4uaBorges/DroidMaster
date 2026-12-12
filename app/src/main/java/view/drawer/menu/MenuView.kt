@@ -1,5 +1,9 @@
 package view.drawer.menu
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -30,11 +34,11 @@ fun MenuView(
     onQueryChange: (String) -> Unit,
     onTitleScreenClick: () -> Unit,
     onConversationClick: (Uuid) -> Unit,
-    onConversationDelete: (Uuid) -> Unit,
-    canDeleteConversation: Boolean,
-    historyError: String?,
+    onRenameConversation: (Uuid, String) -> Unit,
+    onDeleteConversation: (Uuid) -> Unit,
     onNewChatClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onAboutMeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -76,15 +80,6 @@ fun MenuView(
             )
         }
 
-        // Apresenta eventuais erros associados ao histórico.
-        historyError?.let { error ->
-            Text(
-                text = error,
-                color = theme.colors.tertiaryColor,
-                modifier = Modifier.padding(8.dp)
-            )
-        }
-
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -96,9 +91,9 @@ fun MenuView(
             if (isSearching && filteredConversations.isEmpty()) {
                 Text(
                     text = if (query.isBlank()) {
-                        "Histórico vazio"
+                        stringResource(R.string.history_empty)
                     } else {
-                        "Nenhuma conversa encontrada"
+                        stringResource(R.string.history_no_matches)
                     },
                     color = theme.colors.inputTextColor,
                     modifier = Modifier.padding(20.dp),
@@ -108,8 +103,8 @@ fun MenuView(
                 MenuHistoryView(
                     conversations = filteredConversations,
                     onConversationClick = onConversationClick,
-                    onConversationDelete = onConversationDelete,
-                    canDeleteConversation = canDeleteConversation,
+                    onRenameConversation = onRenameConversation,
+                    onDeleteConversation = onDeleteConversation,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -120,6 +115,7 @@ fun MenuView(
         MenuActionsView(
             onNewChatClick = onNewChatClick,
             onSettingsClick = onSettingsClick,
+            onAboutMeClick = onAboutMeClick
         )
     }
 }

@@ -1,5 +1,9 @@
 package view.title
 
+import DroidMaster.apps.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +88,7 @@ fun TitleTopFloatingActionsView(
                     imageVector = Icons.Default.Menu,
                     modifier = Modifier.size(32.dp),
                     tint = theme.colors.disabledIconColor,
-                    contentDescription = "Abrir Menu"
+                    contentDescription = stringResource(R.string.menu_open)
                 )
             }
         }
@@ -107,9 +111,9 @@ fun TitleTopFloatingActionsView(
                         Icons.Default.Schedule
                     },
                     contentDescription = if (isTemporaryChat){
-                        "Conversa temporária ativada"
+                        stringResource(R.string.temporary_chat_enabled)
                     } else {
-                        "Ativar conversa temporária"
+                        stringResource(R.string.temporary_chat_enable)
                     },
                     modifier = Modifier.size(32.dp),
                     tint = animatedIconColor
