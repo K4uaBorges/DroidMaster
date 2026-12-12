@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_response_error">Could not get a response</string>
+    <string name="edit_start_error">Could not start editing the message.</string>
+    <string name="action_send">Send</string>
+    <string name="error_incomplete_response">The response was interrupted before it finished. Try again.</string>
     <string name="ui_language_tag">en</string>
     <string name="language_selector">App language: %1$s</string>
     <string name="app_name">DroidMaster</string>

@@ -1,5 +1,8 @@
 package view.activeChat
 
+import DroidMaster.apps.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,7 +56,7 @@ fun ChatErrorView(
                 )
 
                 Text(
-                    text = "Não foi possível obter resposta",
+                    text = stringResource(R.string.chat_response_error),
                     color = theme.colors.inputTextColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -92,7 +95,7 @@ fun ChatErrorView(
 
                         Spacer(Modifier.width(6.dp))
 
-                        Text("Tentar novamente")
+                        Text(stringResource(R.string.action_retry))
                     }
                 }
 
@@ -116,7 +119,7 @@ fun ChatErrorView(
 
                     Spacer(Modifier.width(6.dp))
 
-                    Text("Definições")
+                    Text(stringResource(R.string.settings_title))
                 }
             }
         }

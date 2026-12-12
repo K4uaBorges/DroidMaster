@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -33,15 +36,17 @@ import java.util.Locale
 fun ChatMessagesView(
     conversation: List<Message>,
     actionableCount: Int,
-    onEdit: (Message, String) -> Unit,
+    onEdit: (Message, String) -> Boolean,
     onDelete: (Message) -> Unit,
     modifier: Modifier = Modifier,
-    isGenerationCancelled: Boolean = false
+    isGenerationCancelled: Boolean = false,
+    isThinking: Boolean = false
 ) {
 
     val theme = LocalDroidMasterTheme.current
 
     val listState = rememberLazyListState()
+    var selected by remember(conversation.firstOrNull()?.conversationId, actionableCount) { mutableStateOf<Message?>(null) }
 
     LaunchedEffect(
         conversation.lastOrNull()?.conversationId,
@@ -101,6 +106,8 @@ fun ChatMessagesView(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
+            } else if (isThinking) {
+                ThinkingIndicatorView(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             } else {
                 Spacer(modifier = Modifier.height(1.dp))
             }
@@ -116,6 +123,8 @@ fun ChatMessagesView(
             MessageView(
                 message = message,
                 actionsEnabled = conversation.lastIndex - index < actionableCount,
+                selected = selected == message,
+                onSelect = { selected = if (selected == message) null else message },
                 onEdit = { onEdit(message, it) },
                 onDelete = { onDelete(message) },
                 showFullDate = showDayBubble[

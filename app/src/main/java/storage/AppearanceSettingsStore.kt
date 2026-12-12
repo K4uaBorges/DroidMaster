@@ -25,8 +25,8 @@ class AppearanceSettingsStore(private val context: Context) {
         val colors = when (preferences[paletteKey]) {
             "ocean" -> DroidMasterPalettes.ocean
             "forest" -> DroidMasterPalettes.forest
-            "dark" -> DroidMasterPalettes.dark
-            else -> DroidMasterPalettes.main
+            "main" -> DroidMasterPalettes.main
+            else -> DroidMasterPalettes.dark
         }
         val animations = DroidMasterAnimations(
             isEnabled = preferences[animationsEnabledKey] ?: true,

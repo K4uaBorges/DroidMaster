@@ -48,13 +48,14 @@ class MessageEditingTest {
                 onEdit = { original, newText ->
                     submittedMessage = original
                     submittedText = newText
+                    true
                 }
             )
         }
 
         // O botão não deve estar inicialmente visível.
         composeRule
-            .onNodeWithText(label(R.string.action_edit))
+            .onNodeWithContentDescription(label(R.string.message_edit))
             .assertDoesNotExist()
 
         // Simula um toque prolongado na mensagem.
@@ -66,18 +67,19 @@ class MessageEditingTest {
 
         // Abre a janela de edição.
         composeRule
-            .onNodeWithText(label(R.string.action_edit))
+            .onNodeWithContentDescription(label(R.string.message_edit))
             .assertIsDisplayed()
             .performClick()
 
         // Substitui o conteúdo da mensagem.
+        composeRule.onNodeWithText(label(R.string.action_send)).assertIsNotEnabled()
         composeRule
             .onNode(hasSetTextAction())
             .performTextReplacement("Pergunta alterada")
 
         // Confirma a edição.
         composeRule
-            .onNodeWithText(label(R.string.action_save))
+            .onNodeWithText(label(R.string.action_send))
             .performClick()
 
         // Confirma os dados encaminhados para o ViewModel.
@@ -101,6 +103,7 @@ class MessageEditingTest {
                 onDelete = {},
                 onEdit = { _, _ ->
                     submitted = true
+                    true
                 }
             )
         }
@@ -112,7 +115,7 @@ class MessageEditingTest {
             }
 
         composeRule
-            .onNodeWithText(label(R.string.action_edit))
+            .onNodeWithContentDescription(label(R.string.message_edit))
             .performClick()
 
         composeRule

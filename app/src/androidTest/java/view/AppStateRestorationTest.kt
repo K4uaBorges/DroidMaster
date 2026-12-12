@@ -1,5 +1,7 @@
 package view
 
+import DroidMaster.apps.R
+
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,11 +23,11 @@ class AppStateRestorationTest {
     fun drawerAndSearchSurviveActivityRecreation() {
 
         composeRule
-            .onNodeWithContentDescription("Abrir Menu")
+            .onNodeWithContentDescription(composeRule.activity.getString(R.string.menu_open))
             .performClick()
 
         composeRule
-            .onNodeWithContentDescription("Pesquisar conversas")
+            .onNodeWithContentDescription(composeRule.activity.getString(R.string.search_conversations))
             .performClick()
 
         // Simula a destruição e recriação da Activity.
@@ -35,7 +37,7 @@ class AppStateRestorationTest {
 
         // Confirma que o menu e a pesquisa continuam abertos.
         composeRule
-            .onNodeWithContentDescription("Fechar pesquisa")
+            .onNodeWithContentDescription(composeRule.activity.getString(R.string.search_close))
             .assertIsDisplayed()
     }
 }

@@ -34,7 +34,9 @@ import view.theme.LocalDroidMasterTheme
 fun MessageView(
     message: Message,
     actionsEnabled: Boolean,
-    onEdit: (String) -> Unit,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onEdit: (String) -> Boolean,
     onDelete: () -> Unit,
     showFullDate: Boolean = true
 ) {
@@ -99,7 +101,7 @@ fun MessageView(
             else
                 Arrangement.Start
         ) {
-            MessageActions(message, actionsEnabled, onEdit, onDelete) {
+            MessageActions(message, actionsEnabled, selected, onSelect, onEdit, onDelete) {
             Column(
                 modifier = if (isUser) {
                     Modifier
