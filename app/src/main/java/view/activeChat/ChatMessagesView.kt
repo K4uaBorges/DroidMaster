@@ -34,11 +34,31 @@ fun ChatMessagesView(
     conversation: List<Message>,
     modifier: Modifier = Modifier,
     isGenerationCancelled: Boolean = false,
-    isThinking: Boolean = false
+    isThinking: Boolean = false,
+    canEditMessages: Boolean = false,
+    onEditMessage: (Message, String) -> Boolean = { _, _ -> false }
 ) {
 
     val theme = LocalDroidMasterTheme.current
     val listState = rememberLazyListState()
+    val activeConversationId = conversation.firstOrNull()?.conversationId
+
+    var selectedMessageKey by remember(activeConversationId) {
+        mutableStateOf<String?>(null)
+    }           // Identifica a mensagem que apresenta o botão de edição.
+
+
+    var editingMessage by remember(activeConversationId) {
+        mutableStateOf<Message?>(null)
+    }           // Identifica a mensagem cuja janela de edição está aberta.
+
+
+    LaunchedEffect(canEditMessages) {
+        if (!canEditMessages) {
+            selectedMessageKey = null
+            editingMessage = null
+        }
+    }           // Fecha as opções de edição durante outras operações.
 
     val latestMessageKey = conversation.lastOrNull()
         ?.let { "${it.conversationId}:${it.order}" }
@@ -137,11 +157,51 @@ fun ChatMessagesView(
             }
         ) { index, message ->
 
+            // Identifica inequivocamente a mensagem.
+            val messageKey = "${message.conversationId}:${message.order}"
+            val canEdit = canEditMessages && message.role == Author.USER
+
             MessageView(
                 message = message,
                 showFullDate = showDayBubble[
                     conversation.lastIndex - index
-                ]
+                ],
+                onLongClick = if (canEdit) {
+                    {
+                        // Alterna a visibilidade do botão de edição.
+                        selectedMessageKey =
+                            if (selectedMessageKey == messageKey) {
+                                null
+                            } else {
+                                messageKey
+                            }
+                    }
+                } else {
+                    null
+                },
+                showEditButton = canEdit &&
+                        selectedMessageKey == messageKey,
+                onEditClick = {
+                    editingMessage = message
+                }
+            )
+        }
+    }
+
+    // Apresenta a janela da mensagem selecionada para edição.
+    editingMessage?.let { message ->
+
+        if (canEditMessages && message in conversation) {
+
+            EditMessageDialogView(
+                message = message,
+                onDismiss = {
+                    editingMessage = null
+                    selectedMessageKey = null
+                },
+                onConfirm = { newText ->
+                    onEditMessage(message, newText)
+                }
             )
         }
     }

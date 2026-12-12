@@ -7,17 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import domain.usecase.ShareConversationUseCase
 import kotlin.uuid.Uuid
 import model.Author
@@ -66,7 +64,11 @@ fun ActiveChatScreenView(
                     conversation = visibleMessages,
                     modifier = Modifier.fillMaxSize(),
                     isGenerationCancelled = state.isGenerationCancelled,
-                    isThinking = isThinking
+                    isThinking = isThinking,
+                    canEditMessages = !state.isSending && !viewModel.isDeletingConversation,
+                    onEditMessage = { message, newText ->
+                        viewModel.editMessage(message, newText) != null
+                    }
                 )
                 ChatTopFloatingActionsView(
                     onMenuClick = onHistoryClick,
@@ -127,13 +129,23 @@ private fun rememberPresentedMessages(
     var lastPartial by remember(lastUserMessage?.conversationId, lastUserMessage?.order) {
         mutableStateOf<Message?>(null)
     }
-    val pendingMessage = if (isGenerationCancelled) interruptedMessage else {
+
+    // Mantém a resposta parcial quando a geração é interrompida.
+    val pendingMessage = if (isGenerationCancelled || error != null) {
+
+        interruptedMessage?.takeIf {
+            lastUserMessage?.conversationId == it.conversationId &&
+                    lastUserMessage.order + 1 == it.order
+        }
+
+    } else {
+
         streamingMessage ?: lastPartial?.takeIf {
-            error == null &&
-                lastUserMessage?.conversationId == it.conversationId &&
-                lastUserMessage.order + 1 == it.order
+            lastUserMessage?.conversationId == it.conversationId &&
+                    lastUserMessage.order + 1 == it.order
         }
     }
+
     val isPending = pendingMessage != null && messages.none {
         it.conversationId == pendingMessage.conversationId && it.order == pendingMessage.order
     }

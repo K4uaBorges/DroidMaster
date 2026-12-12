@@ -765,6 +765,165 @@ class ConversationControllersTest {
             session.get<String>(ConversationController.SESSION_KEY)
         )
     }
+
+    @Test
+    fun editingMessageGeneratesNewResponse() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope
+        )
+
+        val requests = mutableListOf<List<Message>>()
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            ChatAssistant { messages ->
+                requests.add(messages)
+                "Resposta Gemini"
+            }
+        )
+
+        runCurrent()
+
+        // Cria duas interações na mesma conversa.
+        chat.changeMessageText("Primeira pergunta")
+        chat.sendMessage()!!.join()
+
+        chat.changeMessageText("Segunda pergunta")
+        chat.sendMessage()!!.join()
+
+        runCurrent()
+
+        val id = conversations.currentConversationId.value!!
+        val original = chat.screenState.messages.first()
+
+        // Edita a primeira mensagem da conversa.
+        chat.editMessage(
+            original,
+            "Pergunta alterada"
+        )!!.join()
+
+        runCurrent()
+
+        // Verifica que o Gemini recebeu apenas o histórico atualizado.
+        assertEquals(
+            listOf("Pergunta alterada"),
+            requests.last().map { it.text }
+        )
+
+        // Confirma que a nova resposta foi guardada.
+        assertEquals(
+            listOf("Pergunta alterada", "Resposta Gemini"),
+            repository.getMessagesPage(id, 10, 0).map { it.text }
+        )
+
+        // A edição não deve criar outra conversa.
+        assertEquals(id, conversations.currentConversationId.value)
+        assertEquals(1, repository.conversations.value.size)
+
+        assertFalse(chat.screenState.isSending)
+    }
+
+    @Test
+    fun editingTemporaryMessageDoesNotPersistConversation() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope
+        )
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            ChatAssistant { "Resposta Gemini" }
+        )
+
+        runCurrent()
+
+        chat.startTemporaryChat()
+
+        chat.changeMessageText("Pergunta original")
+        chat.sendMessage()!!.join()
+
+        runCurrent()
+
+        val original = chat.screenState.messages.first()
+
+        chat.editMessage(
+            original,
+            "Pergunta alterada"
+        )!!.join()
+
+        runCurrent()
+
+        assertEquals(
+            listOf("Pergunta alterada", "Resposta Gemini"),
+            chat.screenState.messages.map { it.text }
+        )
+
+        // Confirma que a conversa continua exclusivamente em memória.
+        assertTrue(chat.isTemporaryChat)
+        assertTrue(repository.conversations.value.isEmpty())
+
+        assertTrue(
+            repository.getMessagesPage(
+                original.conversationId,
+                10,
+                0
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun rejectsInvalidMessageEdits() = runTest {
+
+        val repository = FakeConversationRepository()
+
+        val conversations = ConversationController(
+            repository,
+            backgroundScope
+        )
+
+        val chat = ChatController(
+            conversations,
+            repository,
+            backgroundScope,
+            ChatAssistant { "Resposta Gemini" }
+        )
+
+        runCurrent()
+
+        chat.changeMessageText("Pergunta original")
+        chat.sendMessage()!!.join()
+
+        runCurrent()
+
+        val userMessage = chat.screenState.messages.first()
+        val modelMessage = chat.screenState.messages.last()
+
+        // Não permite substituir uma pergunta por texto vazio.
+        assertNull(chat.editMessage(userMessage, "   "))
+
+        // Não gera outra resposta se a pergunta não tiver mudado.
+        assertNull(chat.editMessage(userMessage, userMessage.text))
+
+        // Não permite editar uma resposta do Gemini.
+        assertNull(chat.editMessage(modelMessage, "Nova resposta"))
+
+        // Confirma que nenhuma mensagem foi modificada.
+        assertEquals(
+            listOf("Pergunta original", "Resposta Gemini"),
+            chat.screenState.messages.map { it.text }
+        )
+    }
 }
 
 private class FakeConversationRepository : ConversationRepository {
@@ -852,5 +1011,39 @@ private class FakeConversationRepository : ConversationRepository {
                 it
             }
         }
+    }
+
+    override suspend fun editUserMessage(
+        conversationId: Uuid,
+        order: Long,
+        text: String
+    ): List<Message> {
+
+        val content = text.trim()
+
+        require(content.isNotEmpty())
+
+        val flow = observeMessages(conversationId)
+
+        require(
+            flow.value.any {
+                it.order == order && it.role == Author.USER
+            }
+        )
+
+        // Mantém as mensagens anteriores e atualiza a selecionada.
+        val updated = flow.value
+            .filter { it.order <= order }
+            .map {
+                if (it.order == order) {
+                    it.copy(text = content)
+                } else {
+                    it
+                }
+            }
+
+        flow.value = updated
+
+        return updated
     }
 }

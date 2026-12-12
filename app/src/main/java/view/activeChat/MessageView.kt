@@ -1,13 +1,23 @@
 package view.activeChat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,7 +42,10 @@ import view.theme.LocalDroidMasterTheme
 @Composable
 fun MessageView(
     message: Message,
-    showFullDate: Boolean = true
+    showFullDate: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    showEditButton: Boolean = false,
+    onEditClick: () -> Unit ={}
 ) {
 
     val theme = LocalDroidMasterTheme.current
@@ -89,17 +102,59 @@ fun MessageView(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (isUser)
                 Arrangement.End
             else
                 Arrangement.Start
         ) {
+
+            // Apresenta a opção de edição à esquerda da mensagem.
+            if (isUser && showEditButton) {
+
+                Surface(
+                    onClick = onEditClick,
+                    modifier = Modifier.size(44.dp),
+                    shape = CircleShape,
+                    color = theme.colors.secondaryColor,
+                    shadowElevation = 2.dp
+                ) {
+
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editar mensagem",
+                            tint = theme.colors.tertiaryColor,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(8.dp))
+            }
+
             Column(
                 modifier = if (isUser) {
                     Modifier
                         .widthIn(max = 280.dp)
                         .clip(bubbleShape)
                         .background(theme.colors.userBubbleColor)
+                        .then(
+                            if (onLongClick != null) {
+                                Modifier.combinedClickable(
+                                    onClick = {
+                                        if (showEditButton) onLongClick()
+                                    },
+                                    onLongClick = onLongClick,
+                                    onLongClickLabel = "Mostrar opção de edição"
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
                         .padding(
                             horizontal = 12.dp,
                             vertical = 8.dp

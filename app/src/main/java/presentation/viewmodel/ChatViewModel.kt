@@ -9,6 +9,7 @@ import api.ConversationTitleGenerator
 import api.interfaces.ChatAssistant
 import errors.GeminiEmptyResponseException
 import errors.GeminiHttpException
+import errors.GeminiIncompleteResponseException
 import errors.MissingApiKeyException
 import errors.OfflineException
 import kotlinx.coroutines.CancellationException
@@ -20,6 +21,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -134,7 +136,10 @@ class ChatViewModel(
         var cancellation: CancellationException? = null
 
         try {
-            provider.generateStream(history).collect { fragment ->
+            // separa a receção dos fragmentos da animação de escrita.
+            provider.generateStream(history)
+                .buffer()
+                .collect { fragment ->
 
                 var offset = 0
                 // Posição até à qual já processámos o fragmento.
@@ -191,6 +196,25 @@ class ChatViewModel(
             if (partialTextOnCancel == null) throw error
 
             cancellation = error
+
+        } catch (error: Exception) {
+
+            // Preserva o texto apresentado, quando a geração falha.
+            if (response.isNotBlank() && isVisible()) {
+
+                screenState = screenState.copy(
+                    interruptedMessage = Message(
+                        order = order,
+                        conversationId = conversationId,
+                        role = Author.MODEL,
+                        text = response.toString(),
+                        timestamp = timestamp
+                    )
+                )
+            }
+
+            // Propaga a exceção para apresentar o aviso de erro.
+            throw error
         }
 
         val textToSave = if (cancellation != null) {
@@ -214,6 +238,7 @@ class ChatViewModel(
             timestamp = timestamp
         )
 
+        // Guarda a resposta mesmo quando a geração é cancelada.
         withContext(NonCancellable) {
             saveResponse(message)
         }
@@ -367,7 +392,141 @@ class ChatViewModel(
             else -> "O pedido ao Gemini falhou (HTTP ${error.statusCode})."
         }
         is java.io.IOException -> "Falha de ligação ao Gemini. Verifica a Internet e tenta novamente."
+        is GeminiIncompleteResponseException ->
+            "A resposta foi interrompida antes de terminar. Tenta novamente."
         else -> "Não foi possível obter ou guardar a resposta. Tenta novamente."
+    }
+
+    // Edita uma mensagem do utilizador e gera uma nova resposta, substituindo todas as interações posteriores.
+    fun editMessage(message: Message, newText: String): Job? {
+
+        val text = newText.trim()
+
+        // Impede edições inválidas ou durante outras operações.
+        if (
+            text.isEmpty() ||
+            text == message.text ||
+            message.role != Author.USER ||
+            isDeletingConversation ||
+            screenState.isSending ||
+            generationJob?.isCompleted == false
+        ) return null
+
+        val provider = assistant ?: return null
+
+        val temporary = isTemporaryChat
+        val version = temporaryVersion
+
+        // Identifica a conversa que está atualmente aberta.
+        val conversationId = if (temporary) {
+            temporaryConversationId
+        } else {
+            conversationController.currentConversationId.value
+            ?: return null
+        }
+
+        // Garante que a mensagem pertence à conversa atual.
+        if (
+            message.conversationId != conversationId ||
+            message !in screenState.messages
+        ) return null
+
+        // Verifica se a conversa continua visível.
+        val isVisible = {
+            if (temporary) {
+                isTemporaryChat && temporaryVersion == version
+            } else {
+                !isTemporaryChat &&
+                conversationController.currentConversationId.value ==
+                conversationId
+            }
+        }
+
+        return launchGeneration {
+
+            var historyUpdated = false
+
+            try {
+
+                // Atualiza o histórico de acordo com o tipo de conversa.
+                val history = if (temporary) {
+
+                    screenState.messages
+                        .filter { it.order <= message.order }
+                        .map {
+                            if (it.order == message.order) {
+                                it.copy(text = text)
+                            } else {
+                                it
+                            }
+                        }
+
+                } else {
+
+                    repository.editUserMessage(
+                        conversationId,
+                        message.order,
+                        text
+                    )
+                }
+
+                historyUpdated = true
+
+                // Apresenta imediatamente o histórico atualizado.
+                if (isVisible()) {
+                    screenState = screenState.copy(
+                        messages = history
+                    )
+                }
+
+                // Reutiliza o mecanismo existente de geração.
+                collectResponse(
+                    provider = provider,
+                    history = history,
+                    conversationId = conversationId,
+                    isVisible = isVisible,
+
+                    saveResponse = { response ->
+
+                        if (temporary) {
+
+                            // As conversas temporárias permanecem em memória.
+                            if (isVisible()) {
+                                screenState = screenState.copy(
+                                    messages = screenState.messages + response
+                                )
+                            }
+
+                        } else {
+
+                            // Guarda a resposta na conversa original.
+                            repository.appendMessage(
+                                response.conversationId,
+                                response.role,
+                                response.text
+                            )
+                        }
+                    }
+                )
+
+            } catch (error: CancellationException) {
+
+                throw error
+
+            } catch (error: Exception) {
+
+                // Apresenta o erro apenas na conversa correspondente.
+                if (isVisible()) {
+                    screenState = screenState.copy(
+                        error = if (historyUpdated) {
+                            errorMessage(error)
+                        } else {
+                            "Não foi possível editar a mensagem."
+                        }
+                    )
+                }
+            }
+        }
     }
 
     fun retryResponse(): Job? {

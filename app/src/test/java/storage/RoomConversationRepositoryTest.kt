@@ -180,4 +180,58 @@ class RoomConversationRepositoryTest {
         repository.appendUserMessage(id, "A tabela continua acessível")
         assertEquals(2, repository.observeMessages(id).first().size)
     }
+
+    @Test
+    fun editingMessageRemovesSubsequentMessages() = runBlocking {
+
+        val id = repository.appendUserMessage(
+            null,
+            "Primeira pergunta"
+        )
+
+        repository.appendMessage(
+            id,
+            Author.MODEL,
+            "Primeira resposta"
+        )
+
+        repository.appendUserMessage(
+            id,
+            "Segunda pergunta"
+        )
+
+        repository.appendMessage(
+            id,
+            Author.MODEL,
+            "Segunda resposta"
+        )
+
+        // Edita a segunda pergunta.
+        val updated = repository.editUserMessage(
+            id,
+            3L,
+            "Pergunta alterada"
+        )
+
+        // Verifica que as mensagens anteriores foram preservadas.
+        assertEquals(
+            listOf(
+                "Primeira pergunta",
+                "Primeira resposta",
+                "Pergunta alterada"
+            ),
+            updated.map { it.text }
+        )
+
+        assertEquals(
+            listOf(1L, 2L, 3L),
+            updated.map { it.order }
+        )
+
+        // Confirma que as alterações também existem na Room.
+        assertEquals(
+            updated,
+            repository.observeMessages(id).first()
+        )
+    }
 }

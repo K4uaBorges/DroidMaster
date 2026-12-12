@@ -10,4 +10,8 @@ class GeminiEmptyResponseException : ApiException("O Gemini não devolveu uma re
 class MissingApiKeyException : ApiException("Chave Api Invalida")
 class OfflineException : ApiException("Utilizador sem internet")
 
+class GeminiIncompleteResponseException(
+    val finishReason: String?
+) : ApiException("Resposta Gemini incompleta.")
+
 
