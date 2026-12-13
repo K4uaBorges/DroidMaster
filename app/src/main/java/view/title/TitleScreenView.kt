@@ -1,6 +1,7 @@
 package view.title
 
 import DroidMaster.apps.R
+import android.content.res.Configuration
 
 import androidx.compose.ui.res.stringResource
 
@@ -16,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import presentation.viewmodel.ChatViewModel
 import view.theme.LocalDroidMasterTheme
@@ -31,6 +33,9 @@ fun TitleScreenView(
     val state = viewModel.screenState
     val isTemporaryChat = viewModel.isTemporaryChat
     val theme = LocalDroidMasterTheme.current
+    val configuration = LocalConfiguration.current
+    val compactScreen = configuration.smallestScreenWidthDp < 600
+    val compactLandscape = compactScreen && configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -47,7 +52,7 @@ fun TitleScreenView(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = (-50).dp)
+                    .offset(y = if (compactScreen) 0.dp else (-50).dp)
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -67,21 +72,25 @@ fun TitleScreenView(
                     placeholder = stringResource(R.string.title_input_hint),
                     enabled = !state.isSending
                 )
-                Spacer(Modifier.height(30.dp))
-                SuggestedTopicsView(
-                    onSuggestedTopicClick = { prompt ->
-                        if (!state.isSending) {
-                            viewModel.changeMessageText(prompt)
-                            if (viewModel.sendMessage() != null) onStartChatClick()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!compactLandscape) {
+                    Spacer(Modifier.height(30.dp))
+                    SuggestedTopicsView(
+                        onSuggestedTopicClick = { prompt ->
+                            if (!state.isSending) {
+                                viewModel.changeMessageText(prompt)
+                                if (viewModel.sendMessage() != null) onStartChatClick()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
-            TitleFooterView(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
-            )
+            if (!compactLandscape) {
+                TitleFooterView(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+                )
+            }
         }
     }
 }
