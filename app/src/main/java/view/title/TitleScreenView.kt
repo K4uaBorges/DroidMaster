@@ -3,6 +3,7 @@ package view.title
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import DroidMaster.apps.R
+import android.content.res.Configuration
 
 import androidx.compose.ui.res.stringResource
 
@@ -42,8 +43,9 @@ fun TitleScreenView(
     val state = viewModel.screenState
     val isTemporaryChat = viewModel.isTemporaryChat
     val theme = LocalDroidMasterTheme.current
-    val isLandscape = LocalConfiguration.current.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
+    val configuration = LocalConfiguration.current
+    val compactScreen = configuration.smallestScreenWidthDp < 600
+    val compactLandscape = compactScreen && configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -66,29 +68,21 @@ fun TitleScreenView(
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
 
-                Column(
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = if (compactScreen) 0.dp else (-50).dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                DroidMasterLogoView(
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .offset(y = (-50).dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    MiddleTextAndImageView()
-                    Spacer(Modifier.height(40.dp))
-                    TitleInputView(
-                        value = state.messageText,
-                        onValueChange = viewModel::changeMessageText,
-                        onSend = {
-                            if (state.messageText.isNotBlank() && !state.isSending) {
-                                viewModel.sendMessage()
-                                onStartChatClick()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = stringResource(R.string.title_input_hint),
-                        enabled = !state.isSending
-                    )
+                        .width(logoWidth)
+                        .height(180.dp)
+                )
+                if (!compactLandscape) {
                     Spacer(Modifier.height(30.dp))
                     SuggestedTopicsView(
                         onSuggestedTopicClick = { prompt ->
@@ -100,96 +94,13 @@ fun TitleScreenView(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
 
+            if (!compactLandscape) {
                 TitleFooterView(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
                 )
             }
-        }
-    }
-}
-
-
-// Apresenta uma versão simplificada do ecrã inicial quando o dispositivo se encontra na horizontal.
-@Composable
-private fun LandscapeTitleScreenView(
-    viewModel: ChatViewModel,
-    onMenuClick: () -> Unit,
-    onStartChatClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-
-    val state = viewModel.screenState
-    val isTemporaryChat = viewModel.isTemporaryChat
-
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
-    ) {
-
-        // Limita o espaço ocupado pelo logótipo em ecrãs largos.
-        val logoWidth = minOf(maxWidth * 0.55f, 340.dp)
-        val availableHeight = maxHeight
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = availableHeight),
-
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-
-            // Apresenta o logótipo entre os dois botões superiores.
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-
-                DroidMasterLogoView(
-                    modifier = Modifier
-                        .width(logoWidth)
-                        .height(180.dp)
-                )
-
-                TitleTopFloatingActionsView(
-                    onMenuClick = onMenuClick,
-                    onTemporaryChatClick = viewModel::toggleTemporaryMode,
-                    isTemporaryChat = isTemporaryChat,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-
-            // Apresenta o campo de escrita sem as sugestões.
-            TitleInputView(
-                value = state.messageText,
-                onValueChange = viewModel::changeMessageText,
-                onSend = {
-                    if (
-                        state.messageText.isNotBlank() &&
-                        !state.isSending
-                    ) {
-                        viewModel.sendMessage()
-                        onStartChatClick()
-                    }
-                },
-                modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 12.dp
-                    ),
-                placeholder = stringResource(R.string.title_input_hint),
-                enabled = !state.isSending
-            )
-
-            // Mantém o footer abaixo do campo de escrita.
-            TitleFooterView(
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
         }
     }
 }
