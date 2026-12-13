@@ -37,10 +37,10 @@
       </SelectionState>
       <SelectionState runConfigName="MainActivity (2)">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-13T01:15:28.643336700Z">
+        <DropdownSelection timestamp="2026-12-13T01:34:26.733302400Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\borge\.android\avd\Pixel_9_Pro_XL.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=R52XC02N72V" />
             </handle>
           </Target>
         </DropdownSelection>
