@@ -3,14 +3,15 @@ package api
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.android.Android
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 /** One reusable client owned by the application; close it when no longer needed. */
-fun createGeminiClient(): HttpClient = HttpClient(Android) { configureGemini() }
+fun createGeminiClient(): HttpClient =
+    HttpClient(OkHttp) { configureGemini() }
 
 /** The caller owns the supplied engine (used by tests). */
 internal fun createGeminiClient(

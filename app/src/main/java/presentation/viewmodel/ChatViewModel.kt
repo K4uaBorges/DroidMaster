@@ -341,6 +341,7 @@ class ChatViewModel(
         is MissingApiKeyException -> UiMessage(R.string.error_missing_key)
         is OfflineException -> UiMessage(R.string.error_offline)
         is GeminiEmptyResponseException -> UiMessage(R.string.error_empty_response)
+        is errors.GeminiIncompleteResponseException -> UiMessage(R.string.error_incomplete_response)
         is GeminiHttpException -> when (error.statusCode) {
             400 -> UiMessage(R.string.error_bad_request)
             401, 403 -> UiMessage(R.string.error_key_access, error.statusCode)

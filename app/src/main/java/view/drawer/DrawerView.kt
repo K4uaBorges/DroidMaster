@@ -56,15 +56,20 @@ fun DrawerView(
     onPaletteChange: (String) -> Unit,
     onAnimationsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationChange: (Int) -> Unit,
+    initialScreen: DrawerScreens = DrawerScreens.MENU,
     modifier: Modifier = Modifier
 ) {
 
     val theme = LocalDroidMasterTheme.current
-    var isSearching by rememberSaveable(isOpen) { mutableStateOf(false) }
-    var query by rememberSaveable(isOpen) { mutableStateOf("") }
 
-    var currentScreen by rememberSaveable(isOpen) {
-        mutableStateOf(DrawerScreens.MENU)
+    var isSearching by rememberSaveable(isOpen) {
+        mutableStateOf(false)
+    }
+    var query by rememberSaveable(isOpen) {
+        mutableStateOf("")
+    }
+    var currentScreen by rememberSaveable(isOpen, initialScreen) {
+        mutableStateOf(initialScreen)
     }
 
     fun closeSearch() {
@@ -97,15 +102,21 @@ fun DrawerView(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize()
     ) {
+
+        val drawerWidth = if (maxWidth >= 600.dp) {
+            minOf(maxWidth * 0.5f, 420.dp)
+        } else {
+            maxWidth * (7f / 8f)
+        }
 
         if (isOpen) {                                   // Para quando clickamos fora do menu, ele fechar.
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .fillMaxWidth(1f / 8f)
+                    .width(maxWidth - drawerWidth)
                     .fillMaxHeight()
                     .clickable(
                         interactionSource = null,       // Retiramos as animações do clickable.
@@ -120,7 +131,7 @@ fun DrawerView(
             visible = isOpen,
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .fillMaxWidth(7f / 8f)
+                .width(drawerWidth)
                 .fillMaxHeight(),
             enter = slideInHorizontally(
                 initialOffsetX = { -it },

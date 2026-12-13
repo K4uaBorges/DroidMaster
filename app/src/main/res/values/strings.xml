@@ -1,5 +1,10 @@
 
 <resources>
+    <string name="chat_thinking">A pensar…</string>
+    <string name="chat_response_error">Não foi possível obter resposta</string>
+    <string name="edit_start_error">Não foi possível iniciar a edição.</string>
+    <string name="action_send">Enviar</string>
+    <string name="error_incomplete_response">A resposta foi interrompida antes de terminar. Tenta novamente.</string>
     <string name="ui_language_tag">pt</string>
     <string name="language_selector">Idioma da aplicação: %1$s</string>
     <string name="app_name">DroidMaster</string>

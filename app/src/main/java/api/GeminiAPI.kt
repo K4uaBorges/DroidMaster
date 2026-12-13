@@ -1,5 +1,6 @@
 package api
 
+import android.util.Log
 import api.dto.GeminiContent
 import api.dto.GeminiPart
 import api.dto.GeminiRequest
@@ -7,6 +8,7 @@ import api.dto.GeminiResponse
 import api.interfaces.AIProvider
 import errors.GeminiEmptyResponseException
 import errors.GeminiHttpException
+import errors.GeminiIncompleteResponseException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.header
@@ -209,8 +211,9 @@ class GeminiAPI(
             throw GeminiEmptyResponseException()
         }
 
-        check(finishReason == "STOP") {
-            "A resposta não terminou normalmente: $finishReason"
+        // Impede que uma resposta incompleta seja considerada concluída.
+        if (finishReason != "STOP") {
+            throw GeminiIncompleteResponseException(finishReason)
         }
     }
 }

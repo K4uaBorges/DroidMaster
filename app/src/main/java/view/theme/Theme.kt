@@ -12,7 +12,7 @@ data class DroidMasterTheme(
 val LocalDroidMasterTheme =
     staticCompositionLocalOf<DroidMasterTheme> {        // "Quero criar um CompositionLocal que vai transportar um objeto do tipo DroidMasterTheme."
         DroidMasterTheme(
-            colors = DroidMasterPalettes.main,          // Valores por defeito.
+            colors = DroidMasterPalettes.dark,
             animations = DroidMasterAnimations()
         )
     }
